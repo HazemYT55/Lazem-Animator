@@ -1,0 +1,1427 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لازم أنيميتور</title>
+<style>
+  :root{
+    --bg:#14161b; --card:#1e2128; --card2:#252932; --line:#313640;
+    --ink:#eef1f6; --soft:#9aa3b2; --faint:#6b7382; --gold:#e0b45c; --gold-ink:#241d10;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--bg); color:var(--ink); font-family:"Noto Naskh Arabic","Segoe UI",system-ui,-apple-system,sans-serif;
+    display:flex; flex-direction:column; height:100dvh; overflow:hidden;
+  }
+  header{display:flex; align-items:center; gap:10px; padding:12px 14px 10px; border-bottom:1px solid var(--line)}
+  header h1{font-size:19px; margin:0; font-weight:700}
+  header .sp{flex:1}
+  .dot{width:12px;height:12px;border-radius:4px;background:var(--gold)}
+  button{font-family:inherit; color:var(--ink); background:var(--card2); border:1px solid var(--line);
+         border-radius:12px; padding:9px 13px; font-size:14px; cursor:pointer}
+  button:active{transform:translateY(1px)}
+  button.gold{background:var(--gold); color:var(--gold-ink); border-color:var(--gold); font-weight:700}
+  main{flex:1; overflow:hidden; position:relative}
+  section.view{position:absolute; inset:0; display:none; flex-direction:column}
+  section.view.on{display:flex}
+
+  /* ------- المكتبة ------- */
+  .libbar{display:flex; gap:8px; padding:12px 14px 8px}
+  .libbar input{flex:1; min-width:0; background:var(--card); border:1px solid var(--line); border-radius:12px;
+                padding:10px 12px; color:var(--ink); font-family:inherit; font-size:14px}
+  .libbar input::placeholder{color:var(--faint)}
+  .list{flex:1; overflow-y:auto; padding:4px 14px 18px}
+  .item{display:flex; align-items:center; gap:11px; background:var(--card); border:1px solid var(--line);
+        border-radius:14px; padding:11px 12px; margin-bottom:9px; cursor:pointer}
+  .item.on{border-color:var(--gold); box-shadow:0 0 0 1px var(--gold) inset}
+  .item .av{width:38px;height:38px;border-radius:11px;flex:none;position:relative;overflow:hidden;
+            background:#2a2f39; display:grid; place-items:center}
+  .item .av svg{display:block}
+  .item .nm{flex:1; min-width:0}
+  .item .nm b{display:block; font-size:15px; font-weight:700}
+  .item .nm small{color:var(--soft); font-size:12px}
+  .item .go{color:var(--faint); font-size:12px}
+  .empty{color:var(--soft); text-align:center; padding:40px 20px; font-size:14px; line-height:1.7}
+  .libfoot{display:flex; gap:8px; padding:10px 14px 14px; border-top:1px solid var(--line)}
+  .libfoot button{flex:1}
+
+  /* ------- المسرح ------- */
+  .stagewrap{flex:1; position:relative; overflow:hidden; display:flex; flex-direction:column}
+  #stage{flex:1; width:100%; display:block}
+  .who{position:absolute; top:10px; inset-inline-start:14px; font-size:13px; color:var(--soft)}
+  .who b{color:var(--ink)}
+  .poses{display:flex; gap:7px; overflow-x:auto; padding:10px 14px 6px; scrollbar-width:none}
+  .poses::-webkit-scrollbar{display:none}
+  .chip{flex:none; padding:9px 14px; border-radius:999px; background:var(--card2); border:1px solid var(--line);
+        font-size:14px; color:var(--soft); cursor:pointer}
+  .chip.on{background:var(--gold); color:var(--gold-ink); border-color:var(--gold); font-weight:700}
+  .transport{display:flex; align-items:center; gap:9px; padding:6px 14px 12px}
+  .transport button{width:44px; height:44px; padding:0; display:grid; place-items:center; font-size:16px}
+  .transport .play{width:52px; height:52px; border-radius:16px; background:var(--gold); color:var(--gold-ink);
+                   border-color:var(--gold); font-size:19px}
+  .transport input[type=range]{flex:1; accent-color:var(--gold); height:26px}
+  .time{font-size:12px; color:var(--soft); min-width:74px; text-align:center; font-variant-numeric:tabular-nums}
+
+  /* ------- تابات ------- */
+  nav.tabs{display:flex; border-top:1px solid var(--line); background:var(--bg)}
+  nav.tabs button{flex:1; background:none; border:0; border-radius:0; padding:12px 0 14px;
+                  color:var(--faint); font-size:14px; font-weight:700}
+  nav.tabs button.on{color:var(--gold)}
+  nav.tabs .ic{display:block; font-size:17px; margin-bottom:2px}
+
+  .toast{position:fixed; inset-inline:0; bottom:74px; display:flex; justify-content:center; pointer-events:none}
+  .toast div{background:#2c313c; color:var(--ink); border:1px solid var(--line); border-radius:12px;
+             padding:9px 14px; font-size:13px; opacity:0; transform:translateY(6px); transition:.18s}
+  .toast div.on{opacity:1; transform:none}
+</style>
+</head>
+<body>
+<header>
+  <span class="dot"></span>
+  <h1>لازم أنيميتور</h1>
+  <span class="sp"></span>
+  <button id="btn-export">حفظ .character</button>
+</header>
+
+<main>
+  <!-- ============ المكتبة ============ -->
+  <section class="view on" id="view-library">
+    <div class="libbar">
+      <input id="search" placeholder="دوّر على اسم الشخصية">
+      <button id="btn-import" style="flex:none">استيراد</button>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="libfoot">
+      <button id="btn-delete">امسح المختار</button>
+      <button class="gold" id="btn-open">افتح على المسرح</button>
+    </div>
+  </section>
+
+  <!-- ============ المسرح ============ -->
+  <section class="view" id="view-stage">
+    <div class="stagewrap">
+      <div class="who">على المسرح: <b id="who-name">—</b></div>
+      <canvas id="stage"></canvas>
+    </div>
+    <div class="poses" id="poses"></div>
+    <div class="transport">
+      <button id="btn-prev" title="الوضعية اللي قبل">⏮</button>
+      <button id="btn-play" class="play" title="تشغيل/وقف">▶</button>
+      <button id="btn-next" title="الوضعية اللي بعد">⏭</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0">
+      <span class="time" id="time">0.00s</span>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button class="on" data-view="library"><span class="ic">▤</span>المكتبة</button>
+  <button data-view="stage"><span class="ic">▶</span>المسرح</button>
+</nav>
+
+<div class="toast"><div id="toast"></div></div>
+<input type="file" id="file" accept=".character,.json,text/plain,application/json" multiple hidden>
+
+<script>
+/*DATA-START*/
+const RIG3D = [{"name": "root", "parent": null, "head": [0.0, 0.0, 0.0], "tail": [0.0, 0.94, 0.0]}, {"name": "pelvis", "parent": "root", "head": [0.0, 0.94, 0.0], "tail": [0.0, 1.05, 0.0]}, {"name": "spine", "parent": "pelvis", "head": [0.0, 1.05, 0.0], "tail": [0.0, 1.19, 0.0]}, {"name": "chest", "parent": "spine", "head": [0.0, 1.19, 0.0], "tail": [0.0, 1.345, 0.0]}, {"name": "neck", "parent": "chest", "head": [0.0, 1.345, 0.0], "tail": [0.0, 1.452, 0.004]}, {"name": "head", "parent": "neck", "head": [0.0, 1.452, 0.004], "tail": [0.0, 1.7, 0.0]}, {"name": "armL", "parent": "chest", "head": [0.104, 1.352, 0.0], "tail": [0.138, 1.1, 0.014]}, {"name": "foreL", "parent": "armL", "head": [0.138, 1.1, 0.014], "tail": [0.147, 0.868, 0.022]}, {"name": "handL", "parent": "foreL", "head": [0.147, 0.868, 0.022], "tail": [0.15, 0.745, 0.03]}, {"name": "thighL", "parent": "pelvis", "head": [0.057, 0.94, 0.0], "tail": [0.063, 0.5, 0.008]}, {"name": "shinL", "parent": "thighL", "head": [0.063, 0.5, 0.008], "tail": [0.066, 0.1, 0.0]}, {"name": "footL", "parent": "shinL", "head": [0.066, 0.1, 0.0], "tail": [0.066, 0.02, 0.1]}, {"name": "armR", "parent": "chest", "head": [-0.104, 1.352, 0.0], "tail": [-0.138, 1.1, 0.014]}, {"name": "foreR", "parent": "armR", "head": [-0.138, 1.1, 0.014], "tail": [-0.147, 0.868, 0.022]}, {"name": "handR", "parent": "foreR", "head": [-0.147, 0.868, 0.022], "tail": [-0.15, 0.745, 0.03]}, {"name": "thighR", "parent": "pelvis", "head": [-0.057, 0.94, 0.0], "tail": [-0.063, 0.5, 0.008]}, {"name": "shinR", "parent": "thighR", "head": [-0.063, 0.5, 0.008], "tail": [-0.066, 0.1, 0.0]}, {"name": "footR", "parent": "shinR", "head": [-0.066, 0.1, 0.0], "tail": [-0.066, 0.02, 0.1]}];
+const RIG_NOTE = {"units": "metres, degrees, right-handed, Y up, +Z is the front of the body", "order": "each bone rotation is Rz @ Ry @ Rx, about the bone head, in the parent bone frame", "skin": "one bone per vertex, with a soft blend toward the parent bone within 0.085 m of the joint", "apply": "for each bone, rotate its vertices about head by the pose angles; then translate the whole figure by the pose shift"};
+const POSES3 = {"stand": {"ar": "واقف", "en": "stand", "angles": {}, "shift": [0.0, 0.0, 0.0], "face": {}}, "salam": {"ar": "سلام", "en": "salam", "angles": {"spine": [-4, 0, 0], "head": [-8, 0, 0], "armR": [-34, 0, -8], "foreR": [-124, 0, 30], "handR": [0, 0, 14]}, "shift": [0.0, 0.0, 0.0], "face": {}}, "wave": {"ar": "بيسلّم بإيده", "en": "wave", "angles": {"armL": [-6, 0, 58], "foreL": [0, 0, 110], "handL": [0, 0, 15], "head": [0, 0, -8]}, "shift": [0.0, 0.0, 0.0], "face": {}}, "dance": {"ar": "رقص", "en": "dance", "angles": {"spine": [0, 0, 9], "chest": [0, 0, 5], "head": [0, 0, -12], "armL": [0, 0, 128], "foreL": [0, 0, 34], "handL": [0, 0, 14], "armR": [-46, 0, -26], "foreR": [-64, 0, -10], "thighL": [-12, 0, 7], "shinL": [16, 0, 0], "footL": [-6, 0, 0], "thighR": [6, 0, -4]}, "shift": [0.035, -0.035, 0.0], "face": {}}, "think": {"ar": "تفكير", "en": "think", "angles": {"spine": [-3, 0, 2], "head": [-12, 0, 9], "armR": [-46, 0, -14], "foreR": [-118, 0, 20], "handR": [0, 0, 10], "armL": [-52, 0, 18], "foreL": [-104, 0, -34], "handL": [0, 0, 8]}, "shift": [0.0, 0.0, 0.0], "face": {"mouth_w": 0.015, "mouth_h": 0.004, "eye_h": 0.008, "lash": 0.9, "brow_y": 1.652, "brow_tilt": 7}}, "error": {"ar": "خطأ", "en": "error", "angles": {"spine": [-5, 0, 0], "head": [0, 0, 12], "armL": [-55, 0, 26], "foreL": [-70, 0, -14], "handL": [0, 0, -10], "armR": [-55, 0, -26], "foreR": [-70, 0, 14], "handR": [0, 0, 10], "thighL": [0, 0, 4], "thighR": [0, 0, -4]}, "shift": [0.0, -0.01, 0.0], "face": {"mouth_w": 0.02, "mouth_h": 0.01, "mouth_y": 1.572, "eye_h": 0.0125, "lash": 0.15, "brow_y": 1.64, "brow_tilt": 13}}, "clap": {"ar": "بيصفّق", "en": "clap", "angles": {"armL": [-46, 0, 12], "foreL": [-84, 0, -42], "handL": [0, 0, -10], "armR": [-46, 0, -12], "foreR": [-84, 0, 42], "handR": [0, 0, 10]}, "shift": [0.0, 0.0, 0.0], "face": {}}, "walk": {"ar": "ماشي", "en": "walk", "angles": {"thighL": [-24, 0, 0], "shinL": [20, 0, 0], "thighR": [20, 0, 0], "shinR": [6, 0, 0], "armL": [22, 0, 0], "armR": [-26, 0, 0], "foreR": [-22, 0, 0]}, "shift": [0.0, -0.02, 0.0], "face": {}}, "run": {"ar": "بيجري", "en": "run", "angles": {"spine": [-16, 0, 0], "chest": [-5, 0, 0], "head": [13, 0, 0], "thighL": [-46, 0, 0], "shinL": [52, 0, 0], "footL": [-16, 0, 0], "thighR": [28, 0, 0], "shinR": [66, 0, 0], "footR": [-12, 0, 0], "armL": [50, 0, 8], "foreL": [-72, 0, 0], "armR": [-52, 0, -8], "foreR": [-80, 0, 0]}, "shift": [0.0, -0.045, 0.0], "face": {}}, "point": {"ar": "بيشاور", "en": "point", "angles": {"spine": [0, 0, -4], "armR": [-22, 0, -82], "foreR": [-8, 0, -4], "head": [0, 0, 14]}, "shift": [0.0, 0.0, 0.0], "face": {}}, "crouch": {"ar": "قاعد", "en": "crouch", "angles": {"thighL": [-70, 0, 4], "shinL": [95, 0, 0], "footL": [-25, 0, 0], "thighR": [-70, 0, -4], "shinR": [95, 0, 0], "footR": [-25, 0, 0], "spine": [14, 0, 0], "armL": [-40, 0, 10], "armR": [-40, 0, -10], "foreL": [-30, 0, 0], "foreR": [-30, 0, 0]}, "shift": [0.0, -0.3, 0.0], "face": {}}, "phone": {"ar": "تليفون", "en": "phone", "angles": {"armR": [-30, 0, -20], "foreR": [-110, 0, 60], "handR": [0, 0, 26], "head": [-4, 0, 5]}, "shift": [0.0, 0.0, 0.0], "face": {}}, "wait": {"ar": "بيستنى", "en": "wait", "angles": {"armL": [-52, 0, 10], "foreL": [-92, 0, -48], "handL": [0, 0, -8], "armR": [-52, 0, -10], "foreR": [-92, 0, 48], "handR": [0, 0, 8], "head": [0, 0, -4], "thighL": [-6, 0, 6], "shinL": [10, 0, 0]}, "shift": [0.02, -0.02, 0.0], "face": {}}, "laugh": {"ar": "بيضحك", "en": "laugh", "angles": {"spine": [5, 0, 0], "head": [14, 0, -5], "armR": [-45, 0, -14], "foreR": [-125, 0, 25], "handR": [0, 0, 10], "armL": [-20, 0, 30], "foreL": [-30, 0, 20]}, "shift": [0.0, -0.01, 0.0], "face": {"mouth_w": 0.03, "mouth_h": 0.013, "mouth_y": 1.57, "eye_h": 0.006, "lash": 1.0, "brow_y": 1.655, "brow_tilt": 4}}, "stop": {"ar": "بلاش", "en": "stop", "angles": {"spine": [3, 0, 0], "head": [-4, 0, 0], "armR": [-18, 0, -12], "foreR": [-112, 0, 14], "thighR": [8, 0, 0]}, "shift": [0.0, -0.01, 0.0], "face": {}}, "question": {"ar": "سؤال", "en": "question", "angles": {"spine": [-3, 0, 0], "head": [0, 0, 10], "armL": [-30, 0, 54], "foreL": [-70, 0, -40], "handL": [0, 0, -10], "armR": [-30, 0, -54], "foreR": [-70, 0, 40], "handR": [0, 0, 10]}, "shift": [0.0, 0.0, 0.0], "face": {"mouth_w": 0.016, "mouth_h": 0.009, "eye_h": 0.0125, "lash": 0.2, "brow_y": 1.657, "brow_tilt": -3}}};
+const POSE_ORDER = ["stand", "salam", "wave", "dance", "think", "error", "clap", "walk", "run", "point", "crouch", "phone", "wait", "laugh", "stop", "question"];
+
+/*DATA-END*/
+</script>
+<script>
+/*SEEDS-START*/
+const SEED_FILES = [
+  { slug: "c001", name: "أمجد", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c001\nname أمجد\nbuild normal\nbody shoulder=0.4048 chest=0.422 waist=0.3996 hips=0.3652 arm=0.0836 neck=0.0493 height_cm=174\nlook height=1.011 width=0.88 head=1.012 belly=0.499 hipw=0 hair=short garment=shirt beard=1\nface eye_w=0.015 eye_h=0.011 eye_gap=0.0343 lash=0.52 brow_w=0.0168 brow_h=0.0045 brow_tilt=4.9 nose_w=0.9585 nose_len=0.9808 nose_prot=0.8946 mouth_w=0.0198 jaw=1.08 cheek=0.0187 chin_len=0.906 chin_prot=0.0038\ncolour skin=#6b4226 hair=#8e8b86 shirt=#5b3e6b shirt_ink=#4a3257 pants=#334f77 shoe=#2e2b36 accent=#e0b45c mouth=#4d2f1b eye_white=#f7f4ee pupil=#241d18 skin_ink=#4d2f1b pants_ink=#2b4365 shoe_ink=#79777e\npose stand\naction idle\nnote كبير في السن\n" },
+  { slug: "c002", name: "رشا", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c002\nname رشا\nbuild normal\nbody shoulder=0.4149 chest=0.4008 waist=0.3622 hips=0.5084 arm=0.0857 neck=0.0505 height_cm=165\nlook height=0.961 width=0.902 head=1.049 belly=0.055 hipw=0.298 hair=buzz garment=tee beard=0\nface eye_w=0.0159 eye_h=0.014 eye_gap=0.0426 lash=0.59 brow_w=0.0169 brow_h=0.004 brow_tilt=7.5 nose_w=0.7561 nose_len=0.8033 nose_prot=0.8534 mouth_w=0.0175 jaw=0.9724 cheek=0.0286 chin_len=0.8559 chin_prot=0.0084\ncolour skin=#a9704a hair=#1a1520 shirt=#e0d6c4 shirt_ink=#b7afa0 pants=#3a3a42 shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#313138 shoe_ink=#79777e\npose stand\naction idle\nnote قصير وعريض\n" },
+  { slug: "c003", name: "جواهر", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c003\nname جواهر\nbuild normal\nbody shoulder=0.4862 chest=0.4758 waist=0.4335 hips=0.5354 arm=0.1004 neck=0.0592 height_cm=176\nlook height=1.021 width=1.057 head=0.962 belly=0.128 hipw=0.215 hair=bun garment=tee beard=0\nface eye_w=0.0132 eye_h=0.0103 eye_gap=0.0377 lash=0.33 brow_w=0.0183 brow_h=0.0043 brow_tilt=6.4 nose_w=0.8591 nose_len=1.0579 nose_prot=1.0503 mouth_w=0.0191 jaw=0.9139 cheek=0.0215 chin_len=0.9936 chin_prot=0.0037\ncolour skin=#6b4226 hair=#2b1b12 shirt=#d8a42c shirt_ink=#b18624 pants=#2a3346 shoe=#2e2b36 accent=#e0b45c mouth=#4d2f1b eye_white=#f7f4ee pupil=#241d18 skin_ink=#4d2f1b pants_ink=#232b3b shoe_ink=#79777e\npose stand\naction idle\nnote شابة\n" },
+  { slug: "c004", name: "حسن", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c004\nname حسن\nbuild normal\nbody shoulder=0.4278 chest=0.4092 waist=0.3674 hips=0.386 arm=0.0884 neck=0.0521 height_cm=106\nlook height=0.614 width=0.93 head=1.173 belly=0 hipw=0 hair=short garment=tee beard=0\nface eye_w=0.0145 eye_h=0.0095 eye_gap=0.0391 lash=0.32 brow_w=0.017 brow_h=0.0049 brow_tilt=-3.4 nose_w=0.9098 nose_len=0.9614 nose_prot=0.9621 mouth_w=0.0209 jaw=0.9254 cheek=0.0182 chin_len=1.0266 chin_prot=0.0037\ncolour skin=#6b4226 hair=#1a1520 shirt=#c9637a shirt_ink=#a45164 pants=#2a3346 shoe=#2e2b36 accent=#e0b45c mouth=#4d2f1b eye_white=#f7f4ee pupil=#241d18 skin_ink=#4d2f1b pants_ink=#232b3b shoe_ink=#79777e\npose stand\naction idle\nnote طفل\n" },
+  { slug: "c005", name: "يحيى", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c005\nname يحيى\nbuild normal\nbody shoulder=0.3974 chest=0.3931 waist=0.3606 hips=0.3586 arm=0.0821 neck=0.0484 height_cm=184\nlook height=1.069 width=0.864 head=1.011 belly=0.189 hipw=0 hair=bald garment=shirt beard=0\nface eye_w=0.0153 eye_h=0.014 eye_gap=0.0429 lash=0.76 brow_w=0.0175 brow_h=0.0038 brow_tilt=9.3 nose_w=0.9012 nose_len=0.9431 nose_prot=0.7525 mouth_w=0.0184 jaw=0.9436 cheek=0.0308 chin_len=0.9405 chin_prot=0.0085\ncolour skin=#c08552 hair=#2b1b12 shirt=#d2d8dc shirt_ink=#acb1b4 pants=#353330 shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#2d2b28 shoe_ink=#79777e\npose stand\naction idle\nnote شاب\n" },
+  { slug: "c006", name: "حاتم", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c006\nname حاتم\nbuild normal\nbody shoulder=0.4963 chest=0.491 waist=0.4505 hips=0.4478 arm=0.1025 neck=0.0604 height_cm=166\nlook height=0.963 width=1.079 head=0.999 belly=0.19 hipw=0 hair=bald garment=hoodie beard=1\nface eye_w=0.0135 eye_h=0.0103 eye_gap=0.0355 lash=0.77 brow_w=0.0181 brow_h=0.0045 brow_tilt=-4.6 nose_w=0.8994 nose_len=1.128 nose_prot=1.2017 mouth_w=0.0203 jaw=0.9984 cheek=0.0136 chin_len=1.1709 chin_prot=0.0038\ncolour skin=#8d5a38 hair=#d8d2c4 shirt=#d8a42c shirt_ink=#b18624 pants=#2f4466 shoe=#2e2b36 accent=#e0b45c mouth=#654028 eye_white=#f7f4ee pupil=#241d18 skin_ink=#654028 pants_ink=#273956 shoe_ink=#79777e\npose stand\naction idle\nnote كبير في السن\n" },
+  { slug: "c007", name: "زهرة", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c007\nname زهرة\nbuild normal\nbody shoulder=0.4342 chest=0.419 waist=0.3784 hips=0.5052 arm=0.0897 neck=0.0529 height_cm=190\nlook height=1.105 width=0.944 head=1.02 belly=0.049 hipw=0.252 hair=long garment=tank beard=0\nface eye_w=0.0123 eye_h=0.0106 eye_gap=0.0361 lash=0.34 brow_w=0.0169 brow_h=0.004 brow_tilt=-2.2 nose_w=1.0189 nose_len=0.9977 nose_prot=0.9426 mouth_w=0.0187 jaw=1.0506 cheek=0.0207 chin_len=1.0652 chin_prot=0.0041\ncolour skin=#8d5a38 hair=#6b3a22 shirt=#7a6a55 shirt_ink=#645645 pants=#353330 shoe=#2e2b36 accent=#e0b45c mouth=#654028 eye_white=#f7f4ee pupil=#241d18 skin_ink=#654028 pants_ink=#2d2b28 shoe_ink=#79777e\npose stand\naction idle\nnote طويل ونحيف\n" },
+  { slug: "c008", name: "عاطف", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c008\nname عاطف\nbuild normal\nbody shoulder=0.3786 chest=0.3724 waist=0.3405 hips=0.3415 arm=0.0782 neck=0.0461 height_cm=176\nlook height=1.026 width=0.823 head=1.002 belly=0.158 hipw=0 hair=curly garment=tee beard=0\nface eye_w=0.0171 eye_h=0.0117 eye_gap=0.037 lash=0.79 brow_w=0.0175 brow_h=0.0034 brow_tilt=2.4 nose_w=0.8646 nose_len=0.8364 nose_prot=0.9142 mouth_w=0.015 jaw=1.1274 cheek=0.0289 chin_len=0.8862 chin_prot=0.007\ncolour skin=#8d5a38 hair=#2b1b12 shirt=#8c4a38 shirt_ink=#723c2d pants=#2f4466 shoe=#2e2b36 accent=#e0b45c mouth=#654028 eye_white=#f7f4ee pupil=#241d18 skin_ink=#654028 pants_ink=#273956 shoe_ink=#79777e\npose stand\naction idle\nnote شاب\n" },
+  { slug: "c009", name: "قدري", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c009\nname قدري\nbuild normal\nbody shoulder=0.4007 chest=0.3984 waist=0.3668 hips=0.3615 arm=0.0827 neck=0.0488 height_cm=170\nlook height=0.991 width=0.871 head=0.972 belly=0.22 hipw=0 hair=short garment=tee beard=1\nface eye_w=0.013 eye_h=0.0092 eye_gap=0.0389 lash=0.65 brow_w=0.0193 brow_h=0.0053 brow_tilt=-1.6 nose_w=1.005 nose_len=1.2851 nose_prot=1.1469 mouth_w=0.0221 jaw=0.9212 cheek=0.0146 chin_len=1.005 chin_prot=0.0037\ncolour skin=#a9704a hair=#1a1520 shirt=#2b6b8a shirt_ink=#235771 pants=#3b363e shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#322d34 shoe_ink=#79777e\npose stand\naction idle\nnote شاب\n" },
+  { slug: "c010", name: "عماد", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c010\nname عماد\nbuild normal\nbody shoulder=0.5686 chest=0.6161 waist=0.5963 hips=0.5129 arm=0.1174 neck=0.0692 height_cm=168\nlook height=0.979 width=1.236 head=0.981 belly=0.738 hipw=0 hair=bald garment=shirt beard=0\nface eye_w=0.0128 eye_h=0.0105 eye_gap=0.0344 lash=0.49 brow_w=0.0211 brow_h=0.0049 brow_tilt=-5.2 nose_w=1.0146 nose_len=1.095 nose_prot=1.0031 mouth_w=0.0201 jaw=0.9145 cheek=0.019 chin_len=1.0508 chin_prot=0.0039\ncolour skin=#c08552 hair=#2b1b12 shirt=#7a2e33 shirt_ink=#642529 pants=#3a3a42 shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#313138 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c011", name: "عفاف", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c011\nname عفاف\nbuild normal\nbody shoulder=0.4214 chest=0.403 waist=0.3618 hips=0.5219 arm=0.087 neck=0.0513 height_cm=154\nlook height=0.895 width=0.916 head=1.064 belly=0 hipw=0.315 hair=buzz garment=tee beard=0\nface eye_w=0.013 eye_h=0.0095 eye_gap=0.0341 lash=0.3 brow_w=0.0197 brow_h=0.0042 brow_tilt=9.3 nose_w=0.981 nose_len=0.9018 nose_prot=1.0223 mouth_w=0.0174 jaw=1.0004 cheek=0.0195 chin_len=0.9709 chin_prot=0.0041\ncolour skin=#e0b08a hair=#1a1520 shirt=#5a6b3e shirt_ink=#495732 pants=#3a3a42 shoe=#2e2b36 accent=#e0b45c mouth=#a17e63 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a17e63 pants_ink=#313138 shoe_ink=#79777e\npose stand\naction idle\nnote مراهق\n" },
+  { slug: "c012", name: "ثريا", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c012\nname ثريا\nbuild normal\nbody shoulder=0.4177 chest=0.3995 waist=0.3587 hips=0.5199 arm=0.0863 neck=0.0508 height_cm=100\nlook height=0.579 width=0.908 head=1.216 belly=0 hipw=0.318 hair=curly garment=tee beard=0\nface eye_w=0.0122 eye_h=0.0107 eye_gap=0.0363 lash=0.57 brow_w=0.021 brow_h=0.0046 brow_tilt=9.6 nose_w=0.8251 nose_len=0.9299 nose_prot=0.9218 mouth_w=0.0196 jaw=1.0871 cheek=0.0205 chin_len=1.0137 chin_prot=0.0036\ncolour skin=#6b4226 hair=#1a1520 shirt=#9eb4c8 shirt_ink=#8193a4 pants=#3b363e shoe=#2e2b36 accent=#e0b45c mouth=#4d2f1b eye_white=#f7f4ee pupil=#241d18 skin_ink=#4d2f1b pants_ink=#322d34 shoe_ink=#79777e\npose stand\naction idle\nnote طفل\n" },
+  { slug: "c013", name: "يوسف", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c013\nname يوسف\nbuild normal\nbody shoulder=0.3896 chest=0.3815 waist=0.3477 hips=0.3515 arm=0.0805 neck=0.0474 height_cm=168\nlook height=0.976 width=0.847 head=1.002 belly=0.131 hipw=0 hair=short garment=tank beard=0\nface eye_w=0.0123 eye_h=0.0074 eye_gap=0.0419 lash=0.37 brow_w=0.025 brow_h=0.0064 brow_tilt=2.9 nose_w=1.0931 nose_len=1.0662 nose_prot=1.2109 mouth_w=0.0265 jaw=1.0615 cheek=0.0301 chin_len=0.9881 chin_prot=0.0086\ncolour skin=#e0b08a hair=#1a1520 shirt=#5a6b3e shirt_ink=#495732 pants=#333d52 shoe=#2e2b36 accent=#e0b45c mouth=#a17e63 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a17e63 pants_ink=#2b3345 shoe_ink=#79777e\npose stand\naction idle\nnote وسط\n" },
+  { slug: "c014", name: "شهد", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c014\nname شهد\nbuild normal\nbody shoulder=0.3712 chest=0.3698 waist=0.3409 hips=0.442 arm=0.0767 neck=0.0452 height_cm=190\nlook height=1.105 width=0.807 head=1.043 belly=0.231 hipw=0.238 hair=long garment=tee beard=0\nface eye_w=0.0135 eye_h=0.0117 eye_gap=0.0366 lash=0.61 brow_w=0.0186 brow_h=0.0048 brow_tilt=0.2 nose_w=1.0023 nose_len=1.0258 nose_prot=0.9225 mouth_w=0.0188 jaw=0.9701 cheek=0.0211 chin_len=0.9693 chin_prot=0.0039\ncolour skin=#c08552 hair=#1a1520 shirt=#8c4a38 shirt_ink=#723c2d pants=#333d52 shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#2b3345 shoe_ink=#79777e\npose stand\naction idle\nnote طويل ونحيف\n" },
+  { slug: "c015", name: "أنغام", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c015\nname أنغام\nbuild normal\nbody shoulder=0.4085 chest=0.3921 waist=0.3528 hips=0.4797 arm=0.0844 neck=0.0497 height_cm=193\nlook height=1.124 width=0.888 head=0.943 belly=0.019 hipw=0.247 hair=bun garment=tee beard=0\nface eye_w=0.0164 eye_h=0.012 eye_gap=0.0385 lash=0.32 brow_w=0.0175 brow_h=0.0037 brow_tilt=1.3 nose_w=0.751 nose_len=0.8627 nose_prot=0.7702 mouth_w=0.0151 jaw=1.0679 cheek=0.0285 chin_len=1.0408 chin_prot=0.0075\ncolour skin=#d9a57a hair=#2b1b12 shirt=#b9c4ce shirt_ink=#97a0a8 pants=#3b363e shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#322d34 shoe_ink=#79777e\npose stand\naction idle\nnote وسط\n" },
+  { slug: "c016", name: "منال", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c016\nname منال\nbuild normal\nbody shoulder=0.4163 chest=0.404 waist=0.3662 hips=0.4674 arm=0.086 neck=0.0507 height_cm=185\nlook height=1.074 width=0.905 head=0.954 belly=0.081 hipw=0.204 hair=bun garment=tee beard=0\nface eye_w=0.0112 eye_h=0.0097 eye_gap=0.0401 lash=0.86 brow_w=0.0203 brow_h=0.0045 brow_tilt=4.4 nose_w=0.9973 nose_len=1.1319 nose_prot=1.0181 mouth_w=0.0202 jaw=0.8291 cheek=0.0154 chin_len=1.1381 chin_prot=0.0041\ncolour skin=#c08552 hair=#1a1520 shirt=#2e4b36 shirt_ink=#253d2c pants=#282c38 shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#22252f shoe_ink=#79777e\npose stand\naction idle\nnote طويل ونحيف\n" },
+  { slug: "c017", name: "هاني", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c017\nname هاني\nbuild normal\nbody shoulder=0.5534 chest=0.5845 waist=0.5577 hips=0.4992 arm=0.1143 neck=0.0674 height_cm=167\nlook height=0.973 width=1.203 head=0.973 belly=0.579 hipw=0 hair=short garment=tee beard=1\nface eye_w=0.0173 eye_h=0.0139 eye_gap=0.0412 lash=0.58 brow_w=0.0158 brow_h=0.0035 brow_tilt=4.1 nose_w=0.8471 nose_len=0.797 nose_prot=0.7622 mouth_w=0.0165 jaw=0.9325 cheek=0.0293 chin_len=1.0377 chin_prot=0.0084\ncolour skin=#d9a57a hair=#1a1520 shirt=#7a6a55 shirt_ink=#645645 pants=#353330 shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#2d2b28 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c018", name: "هدى", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c018\nname هدى\nbuild normal\nbody shoulder=0.3919 chest=0.3857 waist=0.3527 hips=0.4629 arm=0.0809 neck=0.0477 height_cm=195\nlook height=1.131 width=0.852 head=1.008 belly=0.16 hipw=0.243 hair=long garment=tee beard=0\nface eye_w=0.0138 eye_h=0.0122 eye_gap=0.0376 lash=0.74 brow_w=0.0175 brow_h=0.0042 brow_tilt=9 nose_w=0.8864 nose_len=0.7843 nose_prot=0.8764 mouth_w=0.0179 jaw=1.087 cheek=0.0335 chin_len=0.8666 chin_prot=0.0073\ncolour skin=#e0b08a hair=#1a1520 shirt=#6a3b2e shirt_ink=#563025 pants=#334f77 shoe=#2e2b36 accent=#e0b45c mouth=#a17e63 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a17e63 pants_ink=#2b4365 shoe_ink=#79777e\npose stand\naction idle\nnote قصير وعريض\n" },
+  { slug: "c019", name: "سامح", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c019\nname سامح\nbuild normal\nbody shoulder=0.42 chest=0.4157 waist=0.3815 hips=0.3789 arm=0.0867 neck=0.0511 height_cm=172\nlook height=1.001 width=0.913 head=1.003 belly=0.193 hipw=0 hair=curly garment=hoodie beard=1\nface eye_w=0.0124 eye_h=0.008 eye_gap=0.038 lash=0.76 brow_w=0.0227 brow_h=0.0068 brow_tilt=-5.4 nose_w=1.3145 nose_len=1.1201 nose_prot=1.1985 mouth_w=0.0249 jaw=1.1186 cheek=0.0324 chin_len=1.1126 chin_prot=0.0083\ncolour skin=#a9704a hair=#1a1520 shirt=#c86a2a shirt_ink=#a45622 pants=#2f4466 shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#273956 shoe_ink=#79777e\npose stand\naction idle\nnote شاب\n" },
+  { slug: "c020", name: "نادر", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c020\nname نادر\nbuild normal\nbody shoulder=0.3611 chest=0.3454 waist=0.3101 hips=0.3258 arm=0.0746 neck=0.044 height_cm=151\nlook height=0.879 width=0.785 head=1.091 belly=0 hipw=0 hair=curly garment=shirt beard=0\nface eye_w=0.0138 eye_h=0.014 eye_gap=0.0427 lash=0.83 brow_w=0.0165 brow_h=0.004 brow_tilt=4.9 nose_w=0.8814 nose_len=0.8038 nose_prot=0.8247 mouth_w=0.017 jaw=1.1344 cheek=0.0322 chin_len=1.046 chin_prot=0.0082\ncolour skin=#d9a57a hair=#2b1b12 shirt=#b9c4ce shirt_ink=#97a0a8 pants=#2f4466 shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#273956 shoe_ink=#79777e\npose stand\naction idle\nnote مراهق\n" },
+  { slug: "c021", name: "جميلة", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c021\nname جميلة\nbuild normal\nbody shoulder=0.4812 chest=0.4683 waist=0.4252 hips=0.5344 arm=0.0994 neck=0.0586 height_cm=177\nlook height=1.029 width=1.046 head=0.969 belly=0.097 hipw=0.223 hair=curly garment=hoodie beard=0\nface eye_w=0.0124 eye_h=0.0101 eye_gap=0.0333 lash=0.48 brow_w=0.0211 brow_h=0.0043 brow_tilt=-2.1 nose_w=0.9336 nose_len=0.9076 nose_prot=0.9577 mouth_w=0.0185 jaw=0.9572 cheek=0.0179 chin_len=0.9278 chin_prot=0.0043\ncolour skin=#d9a57a hair=#2b1b12 shirt=#2e4b36 shirt_ink=#253d2c pants=#334f77 shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#2b4365 shoe_ink=#79777e\npose stand\naction idle\nnote قصير وعريض\n" },
+  { slug: "c022", name: "حمدي", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c022\nname حمدي\nbuild normal\nbody shoulder=0.4683 chest=0.4483 waist=0.4027 hips=0.4225 arm=0.0967 neck=0.057 height_cm=164\nlook height=0.954 width=1.018 head=0.998 belly=0.005 hipw=0 hair=buzz garment=shirt beard=0\nface eye_w=0.0127 eye_h=0.0098 eye_gap=0.0379 lash=0.47 brow_w=0.0211 brow_h=0.0042 brow_tilt=5.9 nose_w=0.8865 nose_len=1.0833 nose_prot=0.9402 mouth_w=0.0176 jaw=0.9743 cheek=0.0177 chin_len=1.0916 chin_prot=0.0039\ncolour skin=#c08552 hair=#2b1b12 shirt=#d2d8dc shirt_ink=#acb1b4 pants=#25252b shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#1f1f24 shoe_ink=#79777e\npose stand\naction idle\nnote طويل ونحيف\n" },
+  { slug: "c023", name: "خولة", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c023\nname خولة\nbuild normal\nbody shoulder=0.5272 chest=0.5667 waist=0.5461 hips=0.6097 arm=0.1089 neck=0.0642 height_cm=167\nlook height=0.97 width=1.146 head=1.031 belly=0.688 hipw=0.298 hair=short garment=hoodie beard=0\nface eye_w=0.0115 eye_h=0.0103 eye_gap=0.0339 lash=0.85 brow_w=0.0207 brow_h=0.0046 brow_tilt=9.6 nose_w=1.0939 nose_len=1.2673 nose_prot=1.2169 mouth_w=0.0189 jaw=0.839 cheek=0.0145 chin_len=1.1473 chin_prot=0.0042\ncolour skin=#d9a57a hair=#2b1b12 shirt=#6e7480 shirt_ink=#5a5f68 pants=#4a443a shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#3e3931 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c024", name: "رمزي", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c024\nname رمزي\nbuild normal\nbody shoulder=0.5635 chest=0.5932 waist=0.565 hips=0.5084 arm=0.1164 neck=0.0686 height_cm=175\nlook height=1.016 width=1.225 head=0.991 belly=0.559 hipw=0 hair=short garment=tee beard=1\nface eye_w=0.0114 eye_h=0.0075 eye_gap=0.0407 lash=0.64 brow_w=0.0248 brow_h=0.0065 brow_tilt=1.6 nose_w=1.1337 nose_len=1.0181 nose_prot=1.0799 mouth_w=0.0287 jaw=1.0432 cheek=0.0361 chin_len=1.1973 chin_prot=0.0085\ncolour skin=#d9a57a hair=#1a1520 shirt=#c43d3d shirt_ink=#a03232 pants=#3a3028 shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#312822 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c025", name: "نعيم", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c025\nname نعيم\nbuild normal\nbody shoulder=0.46 chest=0.4499 waist=0.4098 hips=0.415 arm=0.095 neck=0.056 height_cm=170\nlook height=0.991 width=1 head=1.042 belly=0.125 hipw=0 hair=bald garment=tee beard=1\nface eye_w=0.0145 eye_h=0.0101 eye_gap=0.0401 lash=0.6 brow_w=0.0195 brow_h=0.0042 brow_tilt=-1 nose_w=0.8815 nose_len=1.1133 nose_prot=1.0392 mouth_w=0.0211 jaw=0.8684 cheek=0.0188 chin_len=1.1169 chin_prot=0.0038\ncolour skin=#a9704a hair=#2b1b12 shirt=#b08a5e shirt_ink=#90714d pants=#334f77 shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#2b4365 shoe_ink=#79777e\npose stand\naction idle\nnote طويل ونحيف\n" },
+  { slug: "c026", name: "صالح", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c026\nname صالح\nbuild normal\nbody shoulder=0.4375 chest=0.4368 waist=0.4031 hips=0.3947 arm=0.0903 neck=0.0533 height_cm=179\nlook height=1.038 width=0.951 head=1.023 belly=0.244 hipw=0 hair=bald garment=tee beard=0\nface eye_w=0.013 eye_h=0.0083 eye_gap=0.0327 lash=0.73 brow_w=0.0196 brow_h=0.0054 brow_tilt=-3.4 nose_w=0.9936 nose_len=1.1658 nose_prot=1.0959 mouth_w=0.022 jaw=0.9852 cheek=0.0132 chin_len=1.0115 chin_prot=0.0041\ncolour skin=#d9a57a hair=#1a1520 shirt=#8e9a4e shirt_ink=#747e3f pants=#25252b shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#1f1f24 shoe_ink=#79777e\npose stand\naction idle\nnote شاب\n" },
+  { slug: "c027", name: "ماجد", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c027\nname ماجد\nbuild normal\nbody shoulder=0.4407 chest=0.4322 waist=0.3944 hips=0.3976 arm=0.091 neck=0.0536 height_cm=189\nlook height=1.098 width=0.958 head=0.996 belly=0.141 hipw=0 hair=buzz garment=shirt beard=0\nface eye_w=0.0122 eye_h=0.0085 eye_gap=0.0406 lash=0.48 brow_w=0.0238 brow_h=0.0073 brow_tilt=4.5 nose_w=1.1037 nose_len=1.1329 nose_prot=1.1704 mouth_w=0.029 jaw=1.2202 cheek=0.0338 chin_len=1.1699 chin_prot=0.0086\ncolour skin=#d9a57a hair=#6b3a22 shirt=#8c4a38 shirt_ink=#723c2d pants=#282c38 shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#22252f shoe_ink=#79777e\npose stand\naction idle\nnote شاب\n" },
+  { slug: "c028", name: "تسنيم", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c028\nname تسنيم\nbuild normal\nbody shoulder=0.3974 chest=0.3802 waist=0.3413 hips=0.4873 arm=0.0821 neck=0.0484 height_cm=93\nlook height=0.538 width=0.864 head=1.174 belly=0 hipw=0.286 hair=buzz garment=tee beard=0\nface eye_w=0.0162 eye_h=0.0129 eye_gap=0.0393 lash=0.33 brow_w=0.0159 brow_h=0.0042 brow_tilt=1.1 nose_w=0.8592 nose_len=0.9595 nose_prot=0.907 mouth_w=0.016 jaw=1.065 cheek=0.0332 chin_len=1.0492 chin_prot=0.0073\ncolour skin=#c08552 hair=#2b1b12 shirt=#333e5a shirt_ink=#293249 pants=#2e352c shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#272d25 shoe_ink=#79777e\npose stand\naction idle\nnote طفل\n" },
+  { slug: "c029", name: "فهد", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c029\nname فهد\nbuild normal\nbody shoulder=0.5023 chest=0.5127 waist=0.4795 hips=0.4532 arm=0.1037 neck=0.0612 height_cm=155\nlook height=0.901 width=1.092 head=1.035 belly=0.372 hipw=0 hair=bald garment=shirt beard=0\nface eye_w=0.0134 eye_h=0.0084 eye_gap=0.036 lash=0.58 brow_w=0.0176 brow_h=0.0055 brow_tilt=0.3 nose_w=0.9528 nose_len=1.203 nose_prot=1.0079 mouth_w=0.0187 jaw=1.0215 cheek=0.0139 chin_len=1.1749 chin_prot=0.0041\ncolour skin=#c08552 hair=#d8d2c4 shirt=#3e576e shirt_ink=#32475a pants=#2f4466 shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#273956 shoe_ink=#79777e\npose stand\naction idle\nnote كبير في السن\n" },
+  { slug: "c030", name: "صفاء", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c030\nname صفاء\nbuild normal\nbody shoulder=0.4048 chest=0.3872 waist=0.3476 hips=0.4646 arm=0.0836 neck=0.0493 height_cm=88\nlook height=0.51 width=0.88 head=1.204 belly=0 hipw=0.221 hair=bun garment=tee beard=0\nface eye_w=0.0123 eye_h=0.0092 eye_gap=0.0338 lash=0.83 brow_w=0.0212 brow_h=0.0068 brow_tilt=9.5 nose_w=1.3154 nose_len=1.0837 nose_prot=1.0516 mouth_w=0.0257 jaw=1.2145 cheek=0.0352 chin_len=1.1309 chin_prot=0.0081\ncolour skin=#a9704a hair=#6b3a22 shirt=#2f6f6a shirt_ink=#265b56 pants=#2f4466 shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#273956 shoe_ink=#79777e\npose stand\naction idle\nnote طفل\n" },
+  { slug: "c031", name: "رنا", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c031\nname رنا\nbuild normal\nbody shoulder=0.42 chest=0.4084 waist=0.3707 hips=0.4747 arm=0.0867 neck=0.0511 height_cm=165\nlook height=0.962 width=0.913 head=0.951 belly=0.093 hipw=0.213 hair=short garment=hoodie beard=0\nface eye_w=0.0154 eye_h=0.0118 eye_gap=0.0356 lash=0.73 brow_w=0.0176 brow_h=0.0034 brow_tilt=-5.8 nose_w=0.9162 nose_len=0.817 nose_prot=0.7442 mouth_w=0.0179 jaw=1.0134 cheek=0.029 chin_len=1.0495 chin_prot=0.0086\ncolour skin=#e0b08a hair=#1a1520 shirt=#2e4b36 shirt_ink=#253d2c pants=#4a443a shoe=#2e2b36 accent=#e0b45c mouth=#a17e63 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a17e63 pants_ink=#3e3931 shoe_ink=#79777e\npose stand\naction idle\nnote قصير وعريض\n" },
+  { slug: "c032", name: "محمود", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c032\nname محمود\nbuild normal\nbody shoulder=0.5 chest=0.4987 waist=0.4599 hips=0.4511 arm=0.1033 neck=0.0609 height_cm=164\nlook height=0.952 width=1.087 head=0.992 belly=0.237 hipw=0 hair=bald garment=hoodie beard=1\nface eye_w=0.0129 eye_h=0.0082 eye_gap=0.0355 lash=0.33 brow_w=0.0258 brow_h=0.007 brow_tilt=-3 nose_w=1.319 nose_len=0.9769 nose_prot=1.1132 mouth_w=0.028 jaw=1.2656 cheek=0.0374 chin_len=0.9698 chin_prot=0.0076\ncolour skin=#a9704a hair=#d8d2c4 shirt=#6e7480 shirt_ink=#5a5f68 pants=#353330 shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#2d2b28 shoe_ink=#79777e\npose stand\naction idle\nnote كبير في السن\n" },
+  { slug: "c033", name: "سيف", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c033\nname سيف\nbuild normal\nbody shoulder=0.38 chest=0.3634 waist=0.3263 hips=0.3428 arm=0.0785 neck=0.0463 height_cm=153\nlook height=0.891 width=0.826 head=1.069 belly=0 hipw=0 hair=curly garment=shirt beard=1\nface eye_w=0.0122 eye_h=0.0087 eye_gap=0.0339 lash=0.78 brow_w=0.0211 brow_h=0.0052 brow_tilt=2.8 nose_w=0.9775 nose_len=1.0779 nose_prot=1.0956 mouth_w=0.0208 jaw=0.8542 cheek=0.0145 chin_len=0.9879 chin_prot=0.004\ncolour skin=#c08552 hair=#6b3a22 shirt=#b9c4ce shirt_ink=#97a0a8 pants=#3a3a42 shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#313138 shoe_ink=#79777e\npose stand\naction idle\nnote مراهق\n" },
+  { slug: "c034", name: "تهاني", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c034\nname تهاني\nbuild normal\nbody shoulder=0.552 chest=0.5803 waist=0.5522 hips=0.5992 arm=0.114 neck=0.0672 height_cm=164\nlook height=0.954 width=1.2 head=1.034 belly=0.55 hipw=0.225 hair=long garment=tee beard=0\nface eye_w=0.012 eye_h=0.009 eye_gap=0.035 lash=0.9 brow_w=0.0256 brow_h=0.0062 brow_tilt=4.1 nose_w=1.1887 nose_len=1.1153 nose_prot=1.0823 mouth_w=0.0283 jaw=1.1855 cheek=0.0347 chin_len=1.1901 chin_prot=0.0072\ncolour skin=#8d5a38 hair=#1a1520 shirt=#3e576e shirt_ink=#32475a pants=#3a3a42 shoe=#2e2b36 accent=#e0b45c mouth=#654028 eye_white=#f7f4ee pupil=#241d18 skin_ink=#654028 pants_ink=#313138 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c035", name: "هند", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c035\nname هند\nbuild normal\nbody shoulder=0.4057 chest=0.3881 waist=0.3484 hips=0.4988 arm=0.0838 neck=0.0494 height_cm=97\nlook height=0.566 width=0.882 head=1.274 belly=0 hipw=0.295 hair=curly garment=tee beard=0\nface eye_w=0.0121 eye_h=0.0082 eye_gap=0.0319 lash=0.4 brow_w=0.0189 brow_h=0.0047 brow_tilt=-2.9 nose_w=1.0462 nose_len=1.276 nose_prot=1.0861 mouth_w=0.0221 jaw=1.0501 cheek=0.0155 chin_len=1.0643 chin_prot=0.0037\ncolour skin=#d9a57a hair=#1a1520 shirt=#7a6a55 shirt_ink=#645645 pants=#333d52 shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#2b3345 shoe_ink=#79777e\npose stand\naction idle\nnote طفل\n" },
+  { slug: "c036", name: "ملك", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c036\nname ملك\nbuild normal\nbody shoulder=0.4131 chest=0.4068 waist=0.3722 hips=0.487 arm=0.0853 neck=0.0503 height_cm=180\nlook height=1.044 width=0.898 head=0.984 belly=0.164 hipw=0.254 hair=long garment=tee beard=0\nface eye_w=0.0131 eye_h=0.0084 eye_gap=0.0367 lash=0.39 brow_w=0.0203 brow_h=0.0055 brow_tilt=7.4 nose_w=0.9664 nose_len=1.0783 nose_prot=1.0845 mouth_w=0.0188 jaw=0.8785 cheek=0.0156 chin_len=1.0215 chin_prot=0.0042\ncolour skin=#d9a57a hair=#1a1520 shirt=#7a6a55 shirt_ink=#645645 pants=#334f77 shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#2b4365 shoe_ink=#79777e\npose stand\naction idle\nnote شابة\n" },
+  { slug: "c037", name: "شذى", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c037\nname شذى\nbuild normal\nbody shoulder=0.5074 chest=0.5139 waist=0.4784 hips=0.5999 arm=0.1048 neck=0.0618 height_cm=160\nlook height=0.928 width=1.103 head=1.024 belly=0.327 hipw=0.316 hair=bun garment=tee beard=0\nface eye_w=0.0104 eye_h=0.0084 eye_gap=0.039 lash=0.71 brow_w=0.0263 brow_h=0.0068 brow_tilt=-3.1 nose_w=1.2962 nose_len=0.965 nose_prot=1.1455 mouth_w=0.0286 jaw=1.0449 cheek=0.0301 chin_len=1.1152 chin_prot=0.0078\ncolour skin=#8d5a38 hair=#d8d2c4 shirt=#7a2e33 shirt_ink=#642529 pants=#2f4466 shoe=#2e2b36 accent=#e0b45c mouth=#654028 eye_white=#f7f4ee pupil=#241d18 skin_ink=#654028 pants_ink=#273956 shoe_ink=#79777e\npose stand\naction idle\nnote كبير في السن\n" },
+  { slug: "c038", name: "سليمان", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c038\nname سليمان\nbuild normal\nbody shoulder=0.3997 chest=0.3966 waist=0.3646 hips=0.3606 arm=0.0826 neck=0.0487 height_cm=165\nlook height=0.958 width=0.869 head=1.057 belly=0.207 hipw=0 hair=bald garment=shirt beard=1\nface eye_w=0.0155 eye_h=0.012 eye_gap=0.036 lash=0.25 brow_w=0.0165 brow_h=0.0039 brow_tilt=-1.1 nose_w=0.7911 nose_len=0.9843 nose_prot=0.8469 mouth_w=0.0151 jaw=1.0277 cheek=0.0321 chin_len=0.925 chin_prot=0.0084\ncolour skin=#d9a57a hair=#1a1520 shirt=#8e9a4e shirt_ink=#747e3f pants=#2f4466 shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#273956 shoe_ink=#79777e\npose stand\naction idle\nnote قصير وعريض\n" },
+  { slug: "c039", name: "زياد", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c039\nname زياد\nbuild normal\nbody shoulder=0.4076 chest=0.3898 waist=0.35 hips=0.3677 arm=0.0842 neck=0.0496 height_cm=143\nlook height=0.834 width=0.886 head=1.088 belly=0 hipw=0 hair=buzz garment=shirt beard=1\nface eye_w=0.0125 eye_h=0.0089 eye_gap=0.0336 lash=0.88 brow_w=0.0213 brow_h=0.0071 brow_tilt=-2 nose_w=1.2921 nose_len=1.0731 nose_prot=1.1434 mouth_w=0.0229 jaw=1.1395 cheek=0.0375 chin_len=1.1752 chin_prot=0.0087\ncolour skin=#6b4226 hair=#6b3a22 shirt=#4a5a48 shirt_ink=#3c493b pants=#353330 shoe=#2e2b36 accent=#e0b45c mouth=#4d2f1b eye_white=#f7f4ee pupil=#241d18 skin_ink=#4d2f1b pants_ink=#2d2b28 shoe_ink=#79777e\npose stand\naction idle\nnote مراهق\n" },
+  { slug: "c040", name: "حياة", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c040\nname حياة\nbuild normal\nbody shoulder=0.5538 chest=0.5947 waist=0.5727 hips=0.6171 arm=0.1144 neck=0.0674 height_cm=170\nlook height=0.986 width=1.204 head=1.02 belly=0.681 hipw=0.261 hair=short garment=tee beard=0\nface eye_w=0.0106 eye_h=0.0081 eye_gap=0.0405 lash=0.35 brow_w=0.0245 brow_h=0.0062 brow_tilt=-2 nose_w=1.1692 nose_len=1.1798 nose_prot=1.0496 mouth_w=0.0241 jaw=1.1143 cheek=0.0357 chin_len=1.1799 chin_prot=0.0073\ncolour skin=#a9704a hair=#1a1520 shirt=#4a5a48 shirt_ink=#3c493b pants=#3a3028 shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#312822 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c041", name: "وسيم", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c041\nname وسيم\nbuild normal\nbody shoulder=0.5074 chest=0.5031 waist=0.4623 hips=0.4577 arm=0.1048 neck=0.0618 height_cm=165\nlook height=0.957 width=1.103 head=1.02 belly=0.204 hipw=0 hair=beanie garment=shirt beard=1\nface eye_w=0.0113 eye_h=0.0073 eye_gap=0.0402 lash=0.35 brow_w=0.0262 brow_h=0.0067 brow_tilt=-4.2 nose_w=1.0436 nose_len=1.1491 nose_prot=1.2012 mouth_w=0.0269 jaw=1.1393 cheek=0.0332 chin_len=1.2056 chin_prot=0.0079\ncolour skin=#6b4226 hair=#d8d2c4 shirt=#8c4a38 shirt_ink=#723c2d pants=#2f4466 shoe=#2e2b36 accent=#8a3b2e mouth=#4d2f1b eye_white=#f7f4ee pupil=#241d18 skin_ink=#4d2f1b pants_ink=#273956 shoe_ink=#79777e hat=#8a3b2e\npose stand\naction idle\nnote كبير في السن\n" },
+  { slug: "c042", name: "جمال", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c042\nname جمال\nbuild normal\nbody shoulder=0.4766 chest=0.4565 waist=0.4102 hips=0.4299 arm=0.0984 neck=0.058 height_cm=192\nlook height=1.116 width=1.036 head=0.946 belly=0.008 hipw=0 hair=short garment=hoodie beard=1\nface eye_w=0.0172 eye_h=0.014 eye_gap=0.04 lash=0.56 brow_w=0.0153 brow_h=0.0042 brow_tilt=6.4 nose_w=0.8648 nose_len=0.8736 nose_prot=0.7544 mouth_w=0.0189 jaw=0.9534 cheek=0.0333 chin_len=0.8918 chin_prot=0.0086\ncolour skin=#e0b08a hair=#2b1b12 shirt=#6a3b2e shirt_ink=#563025 pants=#2e352c shoe=#2e2b36 accent=#e0b45c mouth=#a17e63 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a17e63 pants_ink=#272d25 shoe_ink=#79777e\npose stand\naction idle\nnote شاب\n" },
+  { slug: "c043", name: "ماهر", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c043\nname ماهر\nbuild normal\nbody shoulder=0.3905 chest=0.374 waist=0.3361 hips=0.3523 arm=0.0807 neck=0.0475 height_cm=168\nlook height=0.975 width=0.849 head=0.957 belly=0.007 hipw=0 hair=buzz garment=shirt beard=0\nface eye_w=0.0144 eye_h=0.0113 eye_gap=0.0381 lash=0.62 brow_w=0.0182 brow_h=0.0042 brow_tilt=4.1 nose_w=0.9918 nose_len=0.9568 nose_prot=0.92 mouth_w=0.0192 jaw=0.9493 cheek=0.0216 chin_len=0.9562 chin_prot=0.0036\ncolour skin=#d9a57a hair=#6b3a22 shirt=#37473c shirt_ink=#2d3a31 pants=#3a3a42 shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#313138 shoe_ink=#79777e\npose stand\naction idle\nnote طويل ونحيف\n" },
+  { slug: "c044", name: "وفاء", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c044\nname وفاء\nbuild normal\nbody shoulder=0.3928 chest=0.3758 waist=0.3373 hips=0.4894 arm=0.0811 neck=0.0478 height_cm=155\nlook height=0.9 width=0.854 head=1.049 belly=0 hipw=0.3 hair=long garment=tank beard=0\nface eye_w=0.0119 eye_h=0.0075 eye_gap=0.0423 lash=0.38 brow_w=0.0236 brow_h=0.0065 brow_tilt=-4.7 nose_w=1.2574 nose_len=1.1539 nose_prot=1.1006 mouth_w=0.0231 jaw=1.2435 cheek=0.0332 chin_len=1.1883 chin_prot=0.0081\ncolour skin=#e0b08a hair=#1a1520 shirt=#d8a42c shirt_ink=#b18624 pants=#3a3028 shoe=#2e2b36 accent=#e0b45c mouth=#a17e63 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a17e63 pants_ink=#312822 shoe_ink=#79777e\npose stand\naction idle\nnote مراهق\n" },
+  { slug: "c045", name: "بثينة", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c045\nname بثينة\nbuild normal\nbody shoulder=0.3887 chest=0.3868 waist=0.3562 hips=0.4636 arm=0.0803 neck=0.0473 height_cm=187\nlook height=1.09 width=0.845 head=1.01 belly=0.224 hipw=0.251 hair=bun garment=hoodie beard=0\nface eye_w=0.0125 eye_h=0.011 eye_gap=0.0348 lash=0.35 brow_w=0.0193 brow_h=0.0044 brow_tilt=3.6 nose_w=0.9238 nose_len=0.9158 nose_prot=0.8462 mouth_w=0.0213 jaw=0.9504 cheek=0.0181 chin_len=1.0525 chin_prot=0.0043\ncolour skin=#8d5a38 hair=#1a1520 shirt=#7a6a55 shirt_ink=#645645 pants=#334f77 shoe=#2e2b36 accent=#e0b45c mouth=#654028 eye_white=#f7f4ee pupil=#241d18 skin_ink=#654028 pants_ink=#2b4365 shoe_ink=#79777e\npose stand\naction idle\nnote قصير وعريض\n" },
+  { slug: "c046", name: "فاطمة", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c046\nname فاطمة\nbuild normal\nbody shoulder=0.5681 chest=0.606 waist=0.5815 hips=0.5958 arm=0.1173 neck=0.0692 height_cm=177\nlook height=1.028 width=1.235 head=0.991 belly=0.64 hipw=0.185 hair=buzz garment=tee beard=0\nface eye_w=0.0128 eye_h=0.0086 eye_gap=0.0337 lash=0.68 brow_w=0.0219 brow_h=0.007 brow_tilt=8.1 nose_w=1.0505 nose_len=0.968 nose_prot=0.9981 mouth_w=0.0282 jaw=1.2435 cheek=0.0316 chin_len=1.2089 chin_prot=0.0081\ncolour skin=#c08552 hair=#1a1520 shirt=#2b6b8a shirt_ink=#235771 pants=#3a3a42 shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#313138 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c047", name: "حورية", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c047\nname حورية\nbuild normal\nbody shoulder=0.4112 chest=0.3934 waist=0.3531 hips=0.4727 arm=0.0849 neck=0.0501 height_cm=99\nlook height=0.573 width=0.894 head=1.224 belly=0 hipw=0.226 hair=short garment=hoodie beard=0\nface eye_w=0.0151 eye_h=0.0112 eye_gap=0.0401 lash=0.35 brow_w=0.0172 brow_h=0.0043 brow_tilt=8.7 nose_w=0.8183 nose_len=1.067 nose_prot=0.8977 mouth_w=0.0173 jaw=0.9617 cheek=0.022 chin_len=1.0981 chin_prot=0.0038\ncolour skin=#a9704a hair=#2b1b12 shirt=#8e9a4e shirt_ink=#747e3f pants=#25252b shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#1f1f24 shoe_ink=#79777e\npose stand\naction idle\nnote طفل\n" },
+  { slug: "c048", name: "سمر", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c048\nname سمر\nbuild normal\nbody shoulder=0.3666 chest=0.3507 waist=0.3148 hips=0.4721 arm=0.0757 neck=0.0446 height_cm=147\nlook height=0.857 width=0.797 head=1.022 belly=0 hipw=0.314 hair=buzz garment=tank beard=0\nface eye_w=0.0139 eye_h=0.011 eye_gap=0.0359 lash=0.42 brow_w=0.0167 brow_h=0.0048 brow_tilt=5.7 nose_w=0.9748 nose_len=1.0007 nose_prot=0.958 mouth_w=0.0197 jaw=0.8779 cheek=0.0211 chin_len=0.9593 chin_prot=0.0036\ncolour skin=#6b4226 hair=#2b1b12 shirt=#5b3e6b shirt_ink=#4a3257 pants=#2a3346 shoe=#2e2b36 accent=#e0b45c mouth=#4d2f1b eye_white=#f7f4ee pupil=#241d18 skin_ink=#4d2f1b pants_ink=#232b3b shoe_ink=#79777e\npose stand\naction idle\nnote مراهق\n" },
+  { slug: "c049", name: "طارق", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c049\nname طارق\nbuild normal\nbody shoulder=0.4513 chest=0.434 waist=0.3911 hips=0.4071 arm=0.0932 neck=0.0549 height_cm=191\nlook height=1.111 width=0.981 head=0.945 belly=0.031 hipw=0 hair=short garment=tee beard=0\nface eye_w=0.0168 eye_h=0.0119 eye_gap=0.0397 lash=0.75 brow_w=0.0169 brow_h=0.0035 brow_tilt=-0.6 nose_w=0.8842 nose_len=0.9724 nose_prot=0.7981 mouth_w=0.0167 jaw=1.1356 cheek=0.0302 chin_len=0.9457 chin_prot=0.0089\ncolour skin=#c08552 hair=#2b1b12 shirt=#b9c4ce shirt_ink=#97a0a8 pants=#333d52 shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#2b3345 shoe_ink=#79777e\npose stand\naction idle\nnote طويل ونحيف\n" },
+  { slug: "c050", name: "سلمى", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c050\nname سلمى\nbuild normal\nbody shoulder=0.3611 chest=0.3454 waist=0.3101 hips=0.4662 arm=0.0746 neck=0.044 height_cm=133\nlook height=0.775 width=0.785 head=1.062 belly=0 hipw=0.312 hair=curly garment=tee beard=0\nface eye_w=0.0119 eye_h=0.0096 eye_gap=0.0366 lash=0.37 brow_w=0.0169 brow_h=0.0047 brow_tilt=-1.8 nose_w=1.0221 nose_len=1.0304 nose_prot=0.9564 mouth_w=0.0187 jaw=1.0421 cheek=0.0181 chin_len=0.9711 chin_prot=0.0044\ncolour skin=#d9a57a hair=#6b3a22 shirt=#4a5a48 shirt_ink=#3c493b pants=#25252b shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#1f1f24 shoe_ink=#79777e\npose stand\naction idle\nnote مراهق\n" },
+  { slug: "c051", name: "بدر", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c051\nname بدر\nbuild normal\nbody shoulder=0.4729 chest=0.4693 waist=0.4314 hips=0.4266 arm=0.0977 neck=0.0576 height_cm=189\nlook height=1.1 width=1.028 head=0.945 belly=0.208 hipw=0 hair=bald garment=shirt beard=1\nface eye_w=0.0134 eye_h=0.0085 eye_gap=0.0382 lash=0.31 brow_w=0.0221 brow_h=0.0047 brow_tilt=6.9 nose_w=1.0257 nose_len=1.199 nose_prot=1.0909 mouth_w=0.0186 jaw=0.8847 cheek=0.0148 chin_len=1.177 chin_prot=0.004\ncolour skin=#a9704a hair=#1a1520 shirt=#5b3e6b shirt_ink=#4a3257 pants=#333d52 shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#2b3345 shoe_ink=#79777e\npose stand\naction idle\nnote قصير وعريض\n" },
+  { slug: "c052", name: "نهى", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c052\nname نهى\nbuild normal\nbody shoulder=0.4214 chest=0.4046 waist=0.3641 hips=0.5151 arm=0.087 neck=0.0513 height_cm=170\nlook height=0.99 width=0.916 head=1.015 belly=0.021 hipw=0.3 hair=buzz garment=tee beard=0\nface eye_w=0.0156 eye_h=0.0125 eye_gap=0.0398 lash=0.39 brow_w=0.0166 brow_h=0.0035 brow_tilt=0.4 nose_w=0.7358 nose_len=0.8363 nose_prot=0.8413 mouth_w=0.0173 jaw=1.1393 cheek=0.0277 chin_len=0.9588 chin_prot=0.0086\ncolour skin=#c08552 hair=#1a1520 shirt=#b08a5e shirt_ink=#90714d pants=#3b363e shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#322d34 shoe_ink=#79777e\npose stand\naction idle\nnote وسط\n" },
+  { slug: "c053", name: "نبيه", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c053\nname نبيه\nbuild normal\nbody shoulder=0.529 chest=0.5686 waist=0.5479 hips=0.4772 arm=0.1092 neck=0.0644 height_cm=173\nlook height=1.004 width=1.15 head=1.019 belly=0.687 hipw=0 hair=short garment=hoodie beard=0\nface eye_w=0.0125 eye_h=0.0117 eye_gap=0.0359 lash=0.43 brow_w=0.0211 brow_h=0.005 brow_tilt=7.1 nose_w=0.8461 nose_len=1.0692 nose_prot=1.0482 mouth_w=0.017 jaw=0.9449 cheek=0.0212 chin_len=0.9365 chin_prot=0.0044\ncolour skin=#d9a57a hair=#1a1520 shirt=#2e4b36 shirt_ink=#253d2c pants=#25252b shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#1f1f24 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c054", name: "منتصر", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c054\nname منتصر\nbuild normal\nbody shoulder=0.3951 chest=0.3786 waist=0.3402 hips=0.3565 arm=0.0816 neck=0.0481 height_cm=165\nlook height=0.962 width=0.859 head=0.968 belly=0.009 hipw=0 hair=buzz garment=tee beard=1\nface eye_w=0.0116 eye_h=0.0088 eye_gap=0.0385 lash=0.38 brow_w=0.0238 brow_h=0.0073 brow_tilt=7.7 nose_w=1.1064 nose_len=1.0458 nose_prot=1.0438 mouth_w=0.0254 jaw=1.2063 cheek=0.0347 chin_len=1.037 chin_prot=0.008\ncolour skin=#d9a57a hair=#1a1520 shirt=#6e7480 shirt_ink=#5a5f68 pants=#334f77 shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#2b4365 shoe_ink=#79777e\npose stand\naction idle\nnote شاب\n" },
+  { slug: "c055", name: "دانية", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c055\nname دانية\nbuild normal\nbody shoulder=0.4499 chest=0.4486 waist=0.4137 hips=0.5328 arm=0.0929 neck=0.0548 height_cm=189\nlook height=1.1 width=0.978 head=1.049 belly=0.236 hipw=0.282 hair=bun garment=hoodie beard=0\nface eye_w=0.0162 eye_h=0.012 eye_gap=0.0385 lash=0.53 brow_w=0.0178 brow_h=0.0034 brow_tilt=-1.5 nose_w=0.7295 nose_len=0.8672 nose_prot=0.7591 mouth_w=0.0179 jaw=0.9247 cheek=0.0324 chin_len=1.0527 chin_prot=0.0086\ncolour skin=#a9704a hair=#6b3a22 shirt=#c43d3d shirt_ink=#a03232 pants=#25252b shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#1f1f24 shoe_ink=#79777e\npose stand\naction idle\nnote طويل ونحيف\n" },
+  { slug: "c056", name: "فاتن", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c056\nname فاتن\nbuild normal\nbody shoulder=0.4103 chest=0.3942 waist=0.3549 hips=0.5088 arm=0.0847 neck=0.05 height_cm=196\nlook height=1.14 width=0.892 head=1.049 belly=0.024 hipw=0.308 hair=short garment=tee beard=0\nface eye_w=0.0132 eye_h=0.0108 eye_gap=0.0354 lash=0.85 brow_w=0.0202 brow_h=0.0041 brow_tilt=4.7 nose_w=0.9726 nose_len=1.0126 nose_prot=0.9795 mouth_w=0.021 jaw=0.9952 cheek=0.0187 chin_len=1.0195 chin_prot=0.004\ncolour skin=#d9a57a hair=#1a1520 shirt=#e0d6c4 shirt_ink=#b7afa0 pants=#3a3028 shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#312822 shoe_ink=#79777e\npose stand\naction idle\nnote وسط\n" },
+  { slug: "c057", name: "تامر", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c057\nname تامر\nbuild normal\nbody shoulder=0.3652 chest=0.3494 waist=0.3136 hips=0.3295 arm=0.0754 neck=0.0445 height_cm=138\nlook height=0.803 width=0.794 head=1.038 belly=0 hipw=0 hair=beanie garment=hoodie beard=0\nface eye_w=0.0121 eye_h=0.0111 eye_gap=0.0339 lash=0.54 brow_w=0.0175 brow_h=0.004 brow_tilt=-1.8 nose_w=0.9953 nose_len=1.0889 nose_prot=0.9889 mouth_w=0.018 jaw=0.9194 cheek=0.019 chin_len=1.0101 chin_prot=0.0037\ncolour skin=#6b4226 hair=#2b1b12 shirt=#d8a42c shirt_ink=#b18624 pants=#3a3a42 shoe=#2e2b36 accent=#8a3b2e mouth=#4d2f1b eye_white=#f7f4ee pupil=#241d18 skin_ink=#4d2f1b pants_ink=#313138 shoe_ink=#79777e hat=#8a3b2e\npose stand\naction idle\nnote مراهق\n" },
+  { slug: "c058", name: "عبلة", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c058\nname عبلة\nbuild normal\nbody shoulder=0.4485 chest=0.4347 waist=0.3937 hips=0.5122 arm=0.0926 neck=0.0546 height_cm=170\nlook height=0.991 width=0.975 head=1 belly=0.074 hipw=0.239 hair=bun garment=hoodie beard=0\nface eye_w=0.0119 eye_h=0.0073 eye_gap=0.039 lash=0.47 brow_w=0.025 brow_h=0.0075 brow_tilt=7.8 nose_w=1.132 nose_len=1.2049 nose_prot=1.1229 mouth_w=0.0259 jaw=1.2816 cheek=0.0302 chin_len=1.1471 chin_prot=0.0082\ncolour skin=#d9a57a hair=#1a1520 shirt=#2f6f6a shirt_ink=#265b56 pants=#3a3028 shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#312822 shoe_ink=#79777e\npose stand\naction idle\nnote طويل ونحيف\n" },
+  { slug: "c059", name: "عمر", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c059\nname عمر\nbuild normal\nbody shoulder=0.3984 chest=0.381 waist=0.3421 hips=0.3594 arm=0.0823 neck=0.0485 height_cm=115\nlook height=0.667 width=0.866 head=1.264 belly=0 hipw=0 hair=buzz garment=hoodie beard=0\nface eye_w=0.0147 eye_h=0.0112 eye_gap=0.0369 lash=0.82 brow_w=0.0203 brow_h=0.0041 brow_tilt=-5.1 nose_w=0.8409 nose_len=1.0286 nose_prot=0.8634 mouth_w=0.017 jaw=1.0229 cheek=0.0202 chin_len=1.0157 chin_prot=0.0043\ncolour skin=#a9704a hair=#1a1520 shirt=#5b3e6b shirt_ink=#4a3257 pants=#3a3a42 shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#313138 shoe_ink=#79777e\npose stand\naction idle\nnote طفل\n" },
+  { slug: "c060", name: "خالد", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c060\nname خالد\nbuild normal\nbody shoulder=0.4255 chest=0.4121 waist=0.373 hips=0.3839 arm=0.0879 neck=0.0518 height_cm=193\nlook height=1.122 width=0.925 head=0.982 belly=0.07 hipw=0 hair=beanie garment=hoodie beard=1\nface eye_w=0.0157 eye_h=0.0145 eye_gap=0.0347 lash=0.84 brow_w=0.0168 brow_h=0.0039 brow_tilt=6.5 nose_w=0.8905 nose_len=0.8496 nose_prot=0.905 mouth_w=0.0189 jaw=0.942 cheek=0.029 chin_len=0.9106 chin_prot=0.0086\ncolour skin=#8d5a38 hair=#6b3a22 shirt=#c9637a shirt_ink=#a45164 pants=#334f77 shoe=#2e2b36 accent=#8a3b2e mouth=#654028 eye_white=#f7f4ee pupil=#241d18 skin_ink=#654028 pants_ink=#2b4365 shoe_ink=#79777e hat=#8a3b2e\npose stand\naction idle\nnote طويل ونحيف\n" },
+  { slug: "c061", name: "دينا", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c061\nname دينا\nbuild normal\nbody shoulder=0.4729 chest=0.4533 waist=0.4075 hips=0.5103 arm=0.0977 neck=0.0576 height_cm=186\nlook height=1.079 width=1.028 head=1.005 belly=0.012 hipw=0.186 hair=short garment=tee beard=0\nface eye_w=0.0129 eye_h=0.0095 eye_gap=0.0377 lash=0.84 brow_w=0.0205 brow_h=0.0052 brow_tilt=4.5 nose_w=0.931 nose_len=1.1961 nose_prot=1.0889 mouth_w=0.0213 jaw=0.8501 cheek=0.0129 chin_len=0.9778 chin_prot=0.0043\ncolour skin=#6b4226 hair=#6b3a22 shirt=#37473c shirt_ink=#2d3a31 pants=#2a3346 shoe=#2e2b36 accent=#e0b45c mouth=#4d2f1b eye_white=#f7f4ee pupil=#241d18 skin_ink=#4d2f1b pants_ink=#232b3b shoe_ink=#79777e\npose stand\naction idle\nnote وسط\n" },
+  { slug: "c062", name: "أمل", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c062\nname أمل\nbuild normal\nbody shoulder=0.5051 chest=0.5056 waist=0.4673 hips=0.561 arm=0.1043 neck=0.0615 height_cm=175\nlook height=1.019 width=1.098 head=1.019 belly=0.258 hipw=0.234 hair=bun garment=tee beard=0\nface eye_w=0.0139 eye_h=0.0105 eye_gap=0.0337 lash=0.58 brow_w=0.0202 brow_h=0.0048 brow_tilt=-5.3 nose_w=0.9108 nose_len=0.9231 nose_prot=0.9439 mouth_w=0.0172 jaw=0.8926 cheek=0.0197 chin_len=0.9201 chin_prot=0.0039\ncolour skin=#6b4226 hair=#d8d2c4 shirt=#2f6f6a shirt_ink=#265b56 pants=#2a3346 shoe=#2e2b36 accent=#e0b45c mouth=#4d2f1b eye_white=#f7f4ee pupil=#241d18 skin_ink=#4d2f1b pants_ink=#232b3b shoe_ink=#79777e\npose stand\naction idle\nnote كبير في السن\n" },
+  { slug: "c063", name: "صابر", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c063\nname صابر\nbuild normal\nbody shoulder=0.3832 chest=0.3782 waist=0.3465 hips=0.3457 arm=0.0791 neck=0.0466 height_cm=183\nlook height=1.063 width=0.833 head=1.02 belly=0.177 hipw=0 hair=curly garment=tank beard=0\nface eye_w=0.0146 eye_h=0.0109 eye_gap=0.0386 lash=0.6 brow_w=0.0173 brow_h=0.0045 brow_tilt=9.5 nose_w=0.9216 nose_len=1.0813 nose_prot=1.0522 mouth_w=0.0196 jaw=1.0883 cheek=0.0201 chin_len=1.0102 chin_prot=0.0042\ncolour skin=#a9704a hair=#6b3a22 shirt=#9eb4c8 shirt_ink=#8193a4 pants=#4a443a shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#3e3931 shoe_ink=#79777e\npose stand\naction idle\nnote شاب\n" },
+  { slug: "c064", name: "زكي", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c064\nname زكي\nbuild normal\nbody shoulder=0.4241 chest=0.4057 waist=0.3642 hips=0.3826 arm=0.0876 neck=0.0516 height_cm=93\nlook height=0.541 width=0.922 head=1.286 belly=0 hipw=0 hair=short garment=hoodie beard=0\nface eye_w=0.0148 eye_h=0.0112 eye_gap=0.0382 lash=0.36 brow_w=0.0189 brow_h=0.0042 brow_tilt=-4 nose_w=0.9838 nose_len=0.9598 nose_prot=1.0186 mouth_w=0.0211 jaw=0.9555 cheek=0.0195 chin_len=1.1294 chin_prot=0.0042\ncolour skin=#d9a57a hair=#2b1b12 shirt=#c43d3d shirt_ink=#a03232 pants=#25252b shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#1f1f24 shoe_ink=#79777e\npose stand\naction idle\nnote طفل\n" },
+  { slug: "c065", name: "قمر", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c065\nname قمر\nbuild normal\nbody shoulder=0.3583 chest=0.3428 waist=0.3077 hips=0.4659 arm=0.074 neck=0.0436 height_cm=142\nlook height=0.825 width=0.779 head=1.091 belly=0 hipw=0.317 hair=buzz garment=tank beard=0\nface eye_w=0.0145 eye_h=0.0117 eye_gap=0.0356 lash=0.58 brow_w=0.018 brow_h=0.0042 brow_tilt=8.2 nose_w=1.0184 nose_len=0.9306 nose_prot=0.9686 mouth_w=0.0174 jaw=0.9857 cheek=0.0222 chin_len=0.9301 chin_prot=0.0043\ncolour skin=#6b4226 hair=#1a1520 shirt=#c86a2a shirt_ink=#a45622 pants=#282c38 shoe=#2e2b36 accent=#e0b45c mouth=#4d2f1b eye_white=#f7f4ee pupil=#241d18 skin_ink=#4d2f1b pants_ink=#22252f shoe_ink=#79777e\npose stand\naction idle\nnote مراهق\n" },
+  { slug: "c066", name: "أميرة", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c066\nname أميرة\nbuild normal\nbody shoulder=0.4802 chest=0.4717 waist=0.4308 hips=0.5296 arm=0.0992 neck=0.0585 height_cm=184\nlook height=1.069 width=1.044 head=1.06 belly=0.149 hipw=0.214 hair=bun garment=tank beard=0\nface eye_w=0.0141 eye_h=0.0095 eye_gap=0.039 lash=0.37 brow_w=0.0201 brow_h=0.0048 brow_tilt=8.3 nose_w=0.8159 nose_len=1.0524 nose_prot=0.8691 mouth_w=0.0168 jaw=1.0296 cheek=0.0209 chin_len=1.0876 chin_prot=0.0037\ncolour skin=#a9704a hair=#6b3a22 shirt=#7a6a55 shirt_ink=#645645 pants=#3a3a42 shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#313138 shoe_ink=#79777e\npose stand\naction idle\nnote طويل ونحيف\n" },
+  { slug: "c067", name: "نرمين", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c067\nname نرمين\nbuild normal\nbody shoulder=0.4793 chest=0.4932 waist=0.4636 hips=0.5166 arm=0.099 neck=0.0584 height_cm=157\nlook height=0.913 width=1.042 head=1.002 belly=0.421 hipw=0.187 hair=long garment=tee beard=0\nface eye_w=0.0121 eye_h=0.0076 eye_gap=0.0366 lash=0.84 brow_w=0.0221 brow_h=0.0063 brow_tilt=-1 nose_w=1.0574 nose_len=1.0499 nose_prot=1.1882 mouth_w=0.0278 jaw=1.2556 cheek=0.0324 chin_len=1.1782 chin_prot=0.0071\ncolour skin=#d9a57a hair=#8e8b86 shirt=#b08a5e shirt_ink=#90714d pants=#2e352c shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#272d25 shoe_ink=#79777e\npose stand\naction idle\nnote كبير في السن\n" },
+  { slug: "c068", name: "رشاد", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c068\nname رشاد\nbuild normal\nbody shoulder=0.4255 chest=0.4076 waist=0.3663 hips=0.3839 arm=0.0879 neck=0.0518 height_cm=171\nlook height=0.996 width=0.925 head=0.942 belly=0.008 hipw=0 hair=curly garment=shirt beard=0\nface eye_w=0.0146 eye_h=0.0116 eye_gap=0.0362 lash=0.51 brow_w=0.0148 brow_h=0.0034 brow_tilt=-4.1 nose_w=0.7316 nose_len=0.8921 nose_prot=0.893 mouth_w=0.0168 jaw=1.1627 cheek=0.033 chin_len=0.8685 chin_prot=0.0082\ncolour skin=#e0b08a hair=#2b1b12 shirt=#9eb4c8 shirt_ink=#8193a4 pants=#282c38 shoe=#2e2b36 accent=#e0b45c mouth=#a17e63 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a17e63 pants_ink=#22252f shoe_ink=#79777e\npose stand\naction idle\nnote قصير وعريض\n" },
+  { slug: "c069", name: "أحمد", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c069\nname أحمد\nbuild normal\nbody shoulder=0.4066 chest=0.389 waist=0.3492 hips=0.3669 arm=0.084 neck=0.0495 height_cm=89\nlook height=0.515 width=0.884 head=1.17 belly=0 hipw=0 hair=buzz garment=tee beard=0\nface eye_w=0.0146 eye_h=0.0119 eye_gap=0.0387 lash=0.48 brow_w=0.0169 brow_h=0.0034 brow_tilt=-4.5 nose_w=0.8958 nose_len=0.8088 nose_prot=0.853 mouth_w=0.0159 jaw=1.102 cheek=0.0336 chin_len=0.9476 chin_prot=0.0078\ncolour skin=#d9a57a hair=#6b3a22 shirt=#37473c shirt_ink=#2d3a31 pants=#3b363e shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#322d34 shoe_ink=#79777e\npose stand\naction idle\nnote طفل\n" },
+  { slug: "c070", name: "نادية", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c070\nname نادية\nbuild normal\nbody shoulder=0.4329 chest=0.4195 waist=0.3798 hips=0.5039 arm=0.0894 neck=0.0527 height_cm=191\nlook height=1.111 width=0.941 head=1.048 belly=0.073 hipw=0.252 hair=curly garment=hoodie beard=0\nface eye_w=0.0126 eye_h=0.0097 eye_gap=0.0326 lash=0.71 brow_w=0.0179 brow_h=0.0048 brow_tilt=-4.4 nose_w=0.8162 nose_len=0.9032 nose_prot=0.9954 mouth_w=0.0176 jaw=0.8666 cheek=0.0205 chin_len=1.0387 chin_prot=0.004\ncolour skin=#a9704a hair=#1a1520 shirt=#2e4b36 shirt_ink=#253d2c pants=#334f77 shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#2b4365 shoe_ink=#79777e\npose stand\naction idle\nnote شابة\n" },
+  { slug: "c071", name: "أيمن", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c071\nname أيمن\nbuild normal\nbody shoulder=0.4766 chest=0.4714 waist=0.4325 hips=0.4299 arm=0.0984 neck=0.058 height_cm=161\nlook height=0.935 width=1.036 head=1.037 belly=0.19 hipw=0 hair=buzz garment=tee beard=1\nface eye_w=0.0111 eye_h=0.0089 eye_gap=0.0377 lash=0.71 brow_w=0.0247 brow_h=0.007 brow_tilt=1.4 nose_w=1.2828 nose_len=1.1932 nose_prot=1.033 mouth_w=0.0252 jaw=1.2541 cheek=0.0356 chin_len=1.1938 chin_prot=0.0071\ncolour skin=#e0b08a hair=#1a1520 shirt=#e0d6c4 shirt_ink=#b7afa0 pants=#353330 shoe=#2e2b36 accent=#e0b45c mouth=#a17e63 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a17e63 pants_ink=#2d2b28 shoe_ink=#79777e\npose stand\naction idle\nnote شاب\n" },
+  { slug: "c072", name: "كمال", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c072\nname كمال\nbuild normal\nbody shoulder=0.4867 chest=0.499 waist=0.4679 hips=0.4391 arm=0.1005 neck=0.0592 height_cm=169\nlook height=0.985 width=1.058 head=0.985 belly=0.399 hipw=0 hair=bald garment=shirt beard=1\nface eye_w=0.0138 eye_h=0.0144 eye_gap=0.0358 lash=0.5 brow_w=0.0155 brow_h=0.0035 brow_tilt=1.3 nose_w=0.9126 nose_len=0.9467 nose_prot=0.7595 mouth_w=0.0186 jaw=1.1363 cheek=0.0312 chin_len=1.0091 chin_prot=0.0077\ncolour skin=#a9704a hair=#8e8b86 shirt=#d2d8dc shirt_ink=#acb1b4 pants=#3a3a42 shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#313138 shoe_ink=#79777e\npose stand\naction idle\nnote كبير في السن\n" },
+  { slug: "c073", name: "شادي", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c073\nname شادي\nbuild normal\nbody shoulder=0.4793 chest=0.4742 waist=0.4352 hips=0.4324 arm=0.099 neck=0.0584 height_cm=180\nlook height=1.047 width=1.042 head=0.953 belly=0.191 hipw=0 hair=short garment=tee beard=0\nface eye_w=0.0165 eye_h=0.0125 eye_gap=0.0429 lash=0.58 brow_w=0.0157 brow_h=0.004 brow_tilt=5 nose_w=0.918 nose_len=0.9044 nose_prot=0.7651 mouth_w=0.0171 jaw=1.012 cheek=0.0332 chin_len=0.9566 chin_prot=0.0077\ncolour skin=#d9a57a hair=#1a1520 shirt=#d8a42c shirt_ink=#b18624 pants=#3b363e shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#322d34 shoe_ink=#79777e\npose stand\naction idle\nnote وسط\n" },
+  { slug: "c074", name: "رأفت", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c074\nname رأفت\nbuild normal\nbody shoulder=0.3666 chest=0.3507 waist=0.3148 hips=0.3308 arm=0.0757 neck=0.0446 height_cm=148\nlook height=0.858 width=0.797 head=1.092 belly=0 hipw=0 hair=short garment=hoodie beard=0\nface eye_w=0.0119 eye_h=0.0084 eye_gap=0.0347 lash=0.49 brow_w=0.0191 brow_h=0.0054 brow_tilt=0.3 nose_w=0.8804 nose_len=1.2192 nose_prot=1.1895 mouth_w=0.0182 jaw=1.0362 cheek=0.0147 chin_len=1.206 chin_prot=0.0038\ncolour skin=#c08552 hair=#2b1b12 shirt=#37473c shirt_ink=#2d3a31 pants=#282c38 shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#22252f shoe_ink=#79777e\npose stand\naction idle\nnote مراهق\n" },
+  { slug: "c075", name: "طلال", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c075\nname طلال\nbuild normal\nbody shoulder=0.425 chest=0.4128 waist=0.3743 hips=0.3835 arm=0.0878 neck=0.0517 height_cm=183\nlook height=1.066 width=0.924 head=0.991 belly=0.085 hipw=0 hair=buzz garment=tee beard=1\nface eye_w=0.0117 eye_h=0.0081 eye_gap=0.0384 lash=0.47 brow_w=0.0241 brow_h=0.0067 brow_tilt=4.5 nose_w=1.1898 nose_len=1.1126 nose_prot=1.0271 mouth_w=0.0254 jaw=1.2006 cheek=0.0306 chin_len=1.171 chin_prot=0.0084\ncolour skin=#6b4226 hair=#2b1b12 shirt=#2e4b36 shirt_ink=#253d2c pants=#282c38 shoe=#2e2b36 accent=#e0b45c mouth=#4d2f1b eye_white=#f7f4ee pupil=#241d18 skin_ink=#4d2f1b pants_ink=#22252f shoe_ink=#79777e\npose stand\naction idle\nnote طويل ونحيف\n" },
+  { slug: "c076", name: "شوقي", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c076\nname شوقي\nbuild normal\nbody shoulder=0.4646 chest=0.4557 waist=0.4158 hips=0.4191 arm=0.096 neck=0.0566 height_cm=172\nlook height=1.001 width=1.01 head=1.034 belly=0.141 hipw=0 hair=buzz garment=hoodie beard=0\nface eye_w=0.0135 eye_h=0.0106 eye_gap=0.0388 lash=0.75 brow_w=0.0203 brow_h=0.0044 brow_tilt=2.8 nose_w=0.9632 nose_len=0.9771 nose_prot=0.8513 mouth_w=0.0198 jaw=1.0021 cheek=0.0224 chin_len=1.059 chin_prot=0.0037\ncolour skin=#c08552 hair=#2b1b12 shirt=#2e4b36 shirt_ink=#253d2c pants=#353330 shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#2d2b28 shoe_ink=#79777e\npose stand\naction idle\nnote وسط\n" },
+  { slug: "c077", name: "بتول", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c077\nname بتول\nbuild normal\nbody shoulder=0.4798 chest=0.482 waist=0.4466 hips=0.5516 arm=0.0991 neck=0.0584 height_cm=178\nlook height=1.036 width=1.043 head=1.036 belly=0.28 hipw=0.264 hair=curly garment=tee beard=0\nface eye_w=0.0111 eye_h=0.0073 eye_gap=0.0426 lash=0.57 brow_w=0.0213 brow_h=0.0072 brow_tilt=1.7 nose_w=1.2972 nose_len=1.1616 nose_prot=1.2057 mouth_w=0.0254 jaw=1.134 cheek=0.035 chin_len=0.9796 chin_prot=0.0071\ncolour skin=#c08552 hair=#d8d2c4 shirt=#7a6a55 shirt_ink=#645645 pants=#2a3346 shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#232b3b shoe_ink=#79777e\npose stand\naction idle\nnote كبير في السن\n" },
+  { slug: "c078", name: "وليد", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c078\nname وليد\nbuild normal\nbody shoulder=0.4099 chest=0.392 waist=0.3519 hips=0.3698 arm=0.0846 neck=0.0499 height_cm=103\nlook height=0.596 width=0.891 head=1.18 belly=0 hipw=0 hair=bald garment=tank beard=0\nface eye_w=0.0172 eye_h=0.0131 eye_gap=0.0357 lash=0.6 brow_w=0.0162 brow_h=0.0034 brow_tilt=6.5 nose_w=0.8255 nose_len=0.9811 nose_prot=0.8915 mouth_w=0.0178 jaw=0.9898 cheek=0.029 chin_len=0.8925 chin_prot=0.0085\ncolour skin=#d9a57a hair=#1a1520 shirt=#8e9a4e shirt_ink=#747e3f pants=#2a3346 shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#232b3b shoe_ink=#79777e\npose stand\naction idle\nnote طفل\n" },
+  { slug: "c079", name: "نجوى", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c079\nname نجوى\nbuild normal\nbody shoulder=0.4572 chest=0.4625 waist=0.4302 hips=0.5034 arm=0.0944 neck=0.0557 height_cm=159\nlook height=0.922 width=0.994 head=1.019 belly=0.319 hipw=0.202 hair=bun garment=hoodie beard=0\nface eye_w=0.014 eye_h=0.013 eye_gap=0.041 lash=0.44 brow_w=0.0158 brow_h=0.0036 brow_tilt=3.1 nose_w=0.8036 nose_len=0.9054 nose_prot=0.8543 mouth_w=0.018 jaw=1.1374 cheek=0.0312 chin_len=0.8818 chin_prot=0.0086\ncolour skin=#c08552 hair=#d8d2c4 shirt=#2b6b8a shirt_ink=#235771 pants=#25252b shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#1f1f24 shoe_ink=#79777e\npose stand\naction idle\nnote كبير في السن\n" },
+  { slug: "c080", name: "علي", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c080\nname علي\nbuild normal\nbody shoulder=0.3629 chest=0.3606 waist=0.3318 hips=0.3274 arm=0.075 neck=0.0442 height_cm=169\nlook height=0.981 width=0.789 head=1.015 belly=0.215 hipw=0 hair=curly garment=hoodie beard=1\nface eye_w=0.0169 eye_h=0.0133 eye_gap=0.0433 lash=0.64 brow_w=0.0158 brow_h=0.0039 brow_tilt=9.4 nose_w=0.7707 nose_len=0.7837 nose_prot=0.9048 mouth_w=0.0185 jaw=1.0033 cheek=0.0329 chin_len=1.0435 chin_prot=0.0076\ncolour skin=#a9704a hair=#2b1b12 shirt=#2e4b36 shirt_ink=#253d2c pants=#2a3346 shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#232b3b shoe_ink=#79777e\npose stand\naction idle\nnote قصير وعريض\n" },
+  { slug: "c081", name: "هالة", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c081\nname هالة\nbuild normal\nbody shoulder=0.3938 chest=0.3823 waist=0.3465 hips=0.4974 arm=0.0813 neck=0.0479 height_cm=175\nlook height=1.02 width=0.856 head=1.031 belly=0.083 hipw=0.316 hair=short garment=tank beard=0\nface eye_w=0.0146 eye_h=0.0107 eye_gap=0.0343 lash=0.52 brow_w=0.0187 brow_h=0.0049 brow_tilt=3.4 nose_w=0.8928 nose_len=1.0444 nose_prot=0.9732 mouth_w=0.0208 jaw=1.0523 cheek=0.019 chin_len=0.898 chin_prot=0.0038\ncolour skin=#d9a57a hair=#6b3a22 shirt=#333e5a shirt_ink=#293249 pants=#2e352c shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#272d25 shoe_ink=#79777e\npose stand\naction idle\nnote وسط\n" },
+  { slug: "c082", name: "منير", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c082\nname منير\nbuild normal\nbody shoulder=0.4701 chest=0.4682 waist=0.4314 hips=0.4241 arm=0.0971 neck=0.0572 height_cm=160\nlook height=0.929 width=1.022 head=1.015 belly=0.229 hipw=0 hair=short garment=tank beard=1\nface eye_w=0.0133 eye_h=0.0116 eye_gap=0.0342 lash=0.33 brow_w=0.0181 brow_h=0.0047 brow_tilt=-3.9 nose_w=0.8362 nose_len=1.0226 nose_prot=1.054 mouth_w=0.0191 jaw=0.9255 cheek=0.0198 chin_len=1.0283 chin_prot=0.0037\ncolour skin=#c08552 hair=#2b1b12 shirt=#9eb4c8 shirt_ink=#8193a4 pants=#333d52 shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#2b3345 shoe_ink=#79777e\npose stand\naction idle\nnote قصير وعريض\n" },
+  { slug: "c083", name: "لمياء", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c083\nname لمياء\nbuild normal\nbody shoulder=0.4393 chest=0.433 waist=0.3964 hips=0.5309 arm=0.0907 neck=0.0535 height_cm=190\nlook height=1.105 width=0.955 head=1.001 belly=0.169 hipw=0.299 hair=long garment=tank beard=0\nface eye_w=0.0106 eye_h=0.0075 eye_gap=0.0406 lash=0.56 brow_w=0.0225 brow_h=0.0064 brow_tilt=5.3 nose_w=1.3113 nose_len=0.994 nose_prot=1.0789 mouth_w=0.0235 jaw=1.2083 cheek=0.031 chin_len=1.1387 chin_prot=0.008\ncolour skin=#6b4226 hair=#1a1520 shirt=#d8a42c shirt_ink=#b18624 pants=#4a443a shoe=#2e2b36 accent=#e0b45c mouth=#4d2f1b eye_white=#f7f4ee pupil=#241d18 skin_ink=#4d2f1b pants_ink=#3e3931 shoe_ink=#79777e\npose stand\naction idle\nnote شابة\n" },
+  { slug: "c084", name: "وائل", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c084\nname وائل\nbuild normal\nbody shoulder=0.4025 chest=0.385 waist=0.3456 hips=0.3631 arm=0.0831 neck=0.049 height_cm=89\nlook height=0.517 width=0.875 head=1.252 belly=0 hipw=0 hair=short garment=hoodie beard=0\nface eye_w=0.0123 eye_h=0.0106 eye_gap=0.0369 lash=0.61 brow_w=0.0182 brow_h=0.0041 brow_tilt=0.4 nose_w=0.9993 nose_len=1.108 nose_prot=0.9853 mouth_w=0.0201 jaw=0.9698 cheek=0.0218 chin_len=1.1306 chin_prot=0.0042\ncolour skin=#a9704a hair=#1a1520 shirt=#c9637a shirt_ink=#a45164 pants=#2f4466 shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#273956 shoe_ink=#79777e\npose stand\naction idle\nnote طفل\n" },
+  { slug: "c085", name: "شريف", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c085\nname شريف\nbuild normal\nbody shoulder=0.5552 chest=0.5937 waist=0.5704 hips=0.5009 arm=0.1147 neck=0.0676 height_cm=173\nlook height=1.004 width=1.207 head=0.988 belly=0.655 hipw=0 hair=beanie garment=tee beard=0\nface eye_w=0.0132 eye_h=0.0098 eye_gap=0.0322 lash=0.36 brow_w=0.0203 brow_h=0.004 brow_tilt=-1 nose_w=0.9312 nose_len=1.1058 nose_prot=0.8684 mouth_w=0.0176 jaw=1.0054 cheek=0.02 chin_len=1.0547 chin_prot=0.0043\ncolour skin=#8d5a38 hair=#1a1520 shirt=#d8a42c shirt_ink=#b18624 pants=#2a3346 shoe=#2e2b36 accent=#8a3b2e mouth=#654028 eye_white=#f7f4ee pupil=#241d18 skin_ink=#654028 pants_ink=#232b3b shoe_ink=#79777e hat=#8a3b2e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c086", name: "عبير", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c086\nname عبير\nbuild normal\nbody shoulder=0.5653 chest=0.5901 waist=0.5593 hips=0.6207 arm=0.1168 neck=0.0688 height_cm=167\nlook height=0.969 width=1.229 head=1.023 belly=0.507 hipw=0.246 hair=short garment=tee beard=0\nface eye_w=0.0137 eye_h=0.01 eye_gap=0.0355 lash=0.87 brow_w=0.0191 brow_h=0.0043 brow_tilt=2.2 nose_w=0.9753 nose_len=0.893 nose_prot=0.9153 mouth_w=0.0172 jaw=1.0259 cheek=0.0216 chin_len=1.1344 chin_prot=0.0041\ncolour skin=#c08552 hair=#6b3a22 shirt=#b08a5e shirt_ink=#90714d pants=#334f77 shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#2b4365 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c087", name: "هبة", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c087\nname هبة\nbuild normal\nbody shoulder=0.5322 chest=0.5638 waist=0.5389 hips=0.6053 arm=0.1099 neck=0.0648 height_cm=170\nlook height=0.986 width=1.157 head=1.008 belly=0.597 hipw=0.278 hair=buzz garment=hoodie beard=0\nface eye_w=0.0161 eye_h=0.0135 eye_gap=0.0425 lash=0.51 brow_w=0.0165 brow_h=0.0039 brow_tilt=5.4 nose_w=0.7666 nose_len=0.8127 nose_prot=0.746 mouth_w=0.0167 jaw=0.9895 cheek=0.0314 chin_len=1.0619 chin_prot=0.0075\ncolour skin=#a9704a hair=#6b3a22 shirt=#c43d3d shirt_ink=#a03232 pants=#353330 shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#2d2b28 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c088", name: "سامي", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c088\nname سامي\nbuild normal\nbody shoulder=0.448 chest=0.4409 waist=0.4032 hips=0.4042 arm=0.0925 neck=0.0545 height_cm=158\nlook height=0.921 width=0.974 head=0.956 belly=0.16 hipw=0 hair=buzz garment=tank beard=1\nface eye_w=0.0137 eye_h=0.0112 eye_gap=0.0331 lash=0.43 brow_w=0.0198 brow_h=0.0046 brow_tilt=-2.8 nose_w=0.9114 nose_len=1.0639 nose_prot=1.0255 mouth_w=0.0172 jaw=0.9304 cheek=0.0193 chin_len=0.9481 chin_prot=0.0036\ncolour skin=#a9704a hair=#1a1520 shirt=#333e5a shirt_ink=#293249 pants=#3a3028 shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#312822 shoe_ink=#79777e\npose stand\naction idle\nnote وسط\n" },
+  { slug: "c089", name: "زينة", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c089\nname زينة\nbuild normal\nbody shoulder=0.402 chest=0.4015 waist=0.3706 hips=0.4469 arm=0.083 neck=0.0489 height_cm=167\nlook height=0.973 width=0.874 head=0.992 belly=0.245 hipw=0.187 hair=curly garment=tank beard=0\nface eye_w=0.013 eye_h=0.0081 eye_gap=0.0326 lash=0.89 brow_w=0.0185 brow_h=0.0048 brow_tilt=9.6 nose_w=0.9282 nose_len=1.1967 nose_prot=1.0275 mouth_w=0.0196 jaw=0.9168 cheek=0.0157 chin_len=1.0878 chin_prot=0.0036\ncolour skin=#8d5a38 hair=#6b3a22 shirt=#5a6b3e shirt_ink=#495732 pants=#334f77 shoe=#2e2b36 accent=#e0b45c mouth=#654028 eye_white=#f7f4ee pupil=#241d18 skin_ink=#654028 pants_ink=#2b4365 shoe_ink=#79777e\npose stand\naction idle\nnote وسط\n" },
+  { slug: "c090", name: "لؤي", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c090\nname لؤي\nbuild normal\nbody shoulder=0.5755 chest=0.6021 waist=0.5714 hips=0.5192 arm=0.1188 neck=0.0701 height_cm=167\nlook height=0.97 width=1.251 head=1.032 belly=0.521 hipw=0 hair=buzz garment=shirt beard=0\nface eye_w=0.0106 eye_h=0.008 eye_gap=0.0389 lash=0.87 brow_w=0.0233 brow_h=0.0074 brow_tilt=-2.3 nose_w=1.2994 nose_len=1.2048 nose_prot=1.2118 mouth_w=0.0262 jaw=1.1622 cheek=0.0343 chin_len=0.9609 chin_prot=0.0071\ncolour skin=#8d5a38 hair=#6b3a22 shirt=#7a6a55 shirt_ink=#645645 pants=#3a3a42 shoe=#2e2b36 accent=#e0b45c mouth=#654028 eye_white=#f7f4ee pupil=#241d18 skin_ink=#654028 pants_ink=#313138 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c091", name: "رغد", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c091\nname رغد\nbuild normal\nbody shoulder=0.4195 chest=0.4126 waist=0.3772 hips=0.5027 arm=0.0866 neck=0.0511 height_cm=161\nlook height=0.938 width=0.912 head=1.047 belly=0.157 hipw=0.276 hair=short garment=tee beard=0\nface eye_w=0.0154 eye_h=0.0123 eye_gap=0.0396 lash=0.57 brow_w=0.0158 brow_h=0.004 brow_tilt=4.7 nose_w=0.9032 nose_len=0.8517 nose_prot=0.8687 mouth_w=0.0178 jaw=0.9605 cheek=0.0319 chin_len=0.9218 chin_prot=0.0081\ncolour skin=#c08552 hair=#1a1520 shirt=#7a6a55 shirt_ink=#645645 pants=#25252b shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#1f1f24 shoe_ink=#79777e\npose stand\naction idle\nnote طويل ونحيف\n" },
+  { slug: "c092", name: "مصطفى", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c092\nname مصطفى\nbuild normal\nbody shoulder=0.5331 chest=0.5765 waist=0.5574 hips=0.481 arm=0.1101 neck=0.0649 height_cm=172\nlook height=0.998 width=1.159 head=1.025 belly=0.725 hipw=0 hair=buzz garment=tee beard=1\nface eye_w=0.0139 eye_h=0.0101 eye_gap=0.0352 lash=0.82 brow_w=0.0185 brow_h=0.0049 brow_tilt=-2.3 nose_w=0.8286 nose_len=1.0932 nose_prot=0.8417 mouth_w=0.0177 jaw=0.9243 cheek=0.0219 chin_len=1.0203 chin_prot=0.0039\ncolour skin=#d9a57a hair=#1a1520 shirt=#d2d8dc shirt_ink=#acb1b4 pants=#4a443a shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#3e3931 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c093", name: "لبنى", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c093\nname لبنى\nbuild normal\nbody shoulder=0.374 chest=0.3577 waist=0.3211 hips=0.453 arm=0.0772 neck=0.0455 height_cm=142\nlook height=0.823 width=0.813 head=1.081 belly=0 hipw=0.257 hair=long garment=hoodie beard=0\nface eye_w=0.0129 eye_h=0.0102 eye_gap=0.0387 lash=0.48 brow_w=0.0176 brow_h=0.004 brow_tilt=5 nose_w=1.0018 nose_len=0.9719 nose_prot=1.0061 mouth_w=0.0177 jaw=0.926 cheek=0.0212 chin_len=1.0195 chin_prot=0.0041\ncolour skin=#8d5a38 hair=#1a1520 shirt=#2f6f6a shirt_ink=#265b56 pants=#3b363e shoe=#2e2b36 accent=#e0b45c mouth=#654028 eye_white=#f7f4ee pupil=#241d18 skin_ink=#654028 pants_ink=#322d34 shoe_ink=#79777e\npose stand\naction idle\nnote مراهق\n" },
+  { slug: "c094", name: "سميرة", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c094\nname سميرة\nbuild normal\nbody shoulder=0.4471 chest=0.4305 waist=0.3881 hips=0.4853 arm=0.0923 neck=0.0544 height_cm=169\nlook height=0.984 width=0.972 head=0.986 belly=0.036 hipw=0.182 hair=long garment=hoodie beard=0\nface eye_w=0.0136 eye_h=0.0099 eye_gap=0.032 lash=0.3 brow_w=0.0185 brow_h=0.0054 brow_tilt=-0.7 nose_w=1.0431 nose_len=1.1203 nose_prot=1.0936 mouth_w=0.0184 jaw=1.0179 cheek=0.0136 chin_len=1.1985 chin_prot=0.0041\ncolour skin=#e0b08a hair=#1a1520 shirt=#d2d8dc shirt_ink=#acb1b4 pants=#333d52 shoe=#2e2b36 accent=#e0b45c mouth=#a17e63 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a17e63 pants_ink=#2b3345 shoe_ink=#79777e\npose stand\naction idle\nnote وسط\n" },
+  { slug: "c095", name: "حنان", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c095\nname حنان\nbuild normal\nbody shoulder=0.437 chest=0.418 waist=0.3752 hips=0.5167 arm=0.0902 neck=0.0532 height_cm=91\nlook height=0.53 width=0.95 head=1.273 belly=0 hipw=0.272 hair=curly garment=hoodie beard=0\nface eye_w=0.0137 eye_h=0.0139 eye_gap=0.0411 lash=0.46 brow_w=0.0145 brow_h=0.004 brow_tilt=2.7 nose_w=0.749 nose_len=0.9828 nose_prot=0.7599 mouth_w=0.0185 jaw=0.9311 cheek=0.0279 chin_len=0.9703 chin_prot=0.0085\ncolour skin=#e0b08a hair=#1a1520 shirt=#5b3e6b shirt_ink=#4a3257 pants=#333d52 shoe=#2e2b36 accent=#e0b45c mouth=#a17e63 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a17e63 pants_ink=#2b3345 shoe_ink=#79777e\npose stand\naction idle\nnote طفل\n" },
+  { slug: "c096", name: "نور", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c096\nname نور\nbuild normal\nbody shoulder=0.4149 chest=0.4099 waist=0.3757 hips=0.4778 arm=0.0857 neck=0.0505 height_cm=182\nlook height=1.056 width=0.902 head=1.039 belly=0.182 hipw=0.23 hair=curly garment=hoodie beard=0\nface eye_w=0.0136 eye_h=0.0095 eye_gap=0.0349 lash=0.59 brow_w=0.0186 brow_h=0.0046 brow_tilt=7.1 nose_w=0.9364 nose_len=1.0912 nose_prot=1.0559 mouth_w=0.0189 jaw=0.9659 cheek=0.0206 chin_len=1.1415 chin_prot=0.0039\ncolour skin=#d9a57a hair=#2b1b12 shirt=#4a5a48 shirt_ink=#3c493b pants=#2a3346 shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#232b3b shoe_ink=#79777e\npose stand\naction idle\nnote طويل ونحيف\n" },
+  { slug: "c097", name: "فرح", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c097\nname فرح\nbuild normal\nbody shoulder=0.4112 chest=0.3977 waist=0.3596 hips=0.4903 arm=0.0849 neck=0.0501 height_cm=169\nlook height=0.985 width=0.894 head=0.975 belly=0.061 hipw=0.265 hair=long garment=hoodie beard=0\nface eye_w=0.0157 eye_h=0.0126 eye_gap=0.0427 lash=0.36 brow_w=0.0152 brow_h=0.0038 brow_tilt=9.2 nose_w=0.8827 nose_len=0.7809 nose_prot=0.7873 mouth_w=0.0157 jaw=1.0616 cheek=0.0334 chin_len=0.9459 chin_prot=0.0088\ncolour skin=#a9704a hair=#1a1520 shirt=#c43d3d shirt_ink=#a03232 pants=#353330 shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#2d2b28 shoe_ink=#79777e\npose stand\naction idle\nnote شابة\n" },
+  { slug: "c098", name: "باسم", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c098\nname باسم\nbuild normal\nbody shoulder=0.4039 chest=0.3863 waist=0.3468 hips=0.3644 arm=0.0834 neck=0.0492 height_cm=136\nlook height=0.789 width=0.878 head=1.098 belly=0 hipw=0 hair=bald garment=tee beard=0\nface eye_w=0.0139 eye_h=0.0119 eye_gap=0.0367 lash=0.59 brow_w=0.0169 brow_h=0.0036 brow_tilt=1.4 nose_w=0.8333 nose_len=0.777 nose_prot=0.7335 mouth_w=0.0161 jaw=1.0933 cheek=0.0314 chin_len=1.0109 chin_prot=0.0076\ncolour skin=#d9a57a hair=#2b1b12 shirt=#d8a42c shirt_ink=#b18624 pants=#2e352c shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#272d25 shoe_ink=#79777e\npose stand\naction idle\nnote مراهق\n" },
+  { slug: "c099", name: "شيماء", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c099\nname شيماء\nbuild normal\nbody shoulder=0.5584 chest=0.5835 waist=0.5533 hips=0.5916 arm=0.1153 neck=0.068 height_cm=170\nlook height=0.989 width=1.214 head=0.964 belly=0.513 hipw=0.195 hair=bun garment=tee beard=0\nface eye_w=0.0118 eye_h=0.0076 eye_gap=0.0391 lash=0.42 brow_w=0.0239 brow_h=0.0062 brow_tilt=-5.8 nose_w=1.3036 nose_len=1.0135 nose_prot=1.0257 mouth_w=0.0235 jaw=1.2088 cheek=0.037 chin_len=1.1638 chin_prot=0.0078\ncolour skin=#a9704a hair=#1a1520 shirt=#8c4a38 shirt_ink=#723c2d pants=#2e352c shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#272d25 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c100", name: "ليلى", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c100\nname ليلى\nbuild normal\nbody shoulder=0.4301 chest=0.4341 waist=0.4032 hips=0.5154 arm=0.0888 neck=0.0524 height_cm=172\nlook height=0.999 width=0.935 head=1.012 belly=0.306 hipw=0.283 hair=short garment=hoodie beard=0\nface eye_w=0.0111 eye_h=0.0082 eye_gap=0.0322 lash=0.46 brow_w=0.022 brow_h=0.0047 brow_tilt=-1.6 nose_w=1.0594 nose_len=1.26 nose_prot=1.0575 mouth_w=0.0189 jaw=1.0433 cheek=0.0144 chin_len=1.0372 chin_prot=0.0042\ncolour skin=#6b4226 hair=#d8d2c4 shirt=#7a2e33 shirt_ink=#642529 pants=#3a3028 shoe=#2e2b36 accent=#e0b45c mouth=#4d2f1b eye_white=#f7f4ee pupil=#241d18 skin_ink=#4d2f1b pants_ink=#312822 shoe_ink=#79777e\npose stand\naction idle\nnote كبير في السن\n" },
+  { slug: "c101", name: "نوال", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c101\nname نوال\nbuild normal\nbody shoulder=0.5097 chest=0.5034 waist=0.4614 hips=0.5728 arm=0.1053 neck=0.062 height_cm=174\nlook height=1.011 width=1.108 head=1.042 belly=0.181 hipw=0.251 hair=curly garment=tee beard=0\nface eye_w=0.0159 eye_h=0.0143 eye_gap=0.0353 lash=0.39 brow_w=0.0179 brow_h=0.0038 brow_tilt=5.8 nose_w=0.7255 nose_len=0.907 nose_prot=0.8065 mouth_w=0.0181 jaw=0.9758 cheek=0.0267 chin_len=0.9395 chin_prot=0.0074\ncolour skin=#e0b08a hair=#d8d2c4 shirt=#4a5a48 shirt_ink=#3c493b pants=#2a3346 shoe=#2e2b36 accent=#e0b45c mouth=#a17e63 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a17e63 pants_ink=#232b3b shoe_ink=#79777e\npose stand\naction idle\nnote ست كبيرة في السن\n" },
+  { slug: "c102", name: "سارة", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c102\nname سارة\nbuild normal\nbody shoulder=0.4996 chest=0.4997 waist=0.4617 hips=0.5843 arm=0.1032 neck=0.0608 height_cm=166\nlook height=0.968 width=1.086 head=1.048 belly=0.254 hipw=0.297 hair=wavy garment=hoodie beard=0\nface eye_w=0.0143 eye_h=0.012 eye_gap=0.0374 lash=0.44 brow_w=0.0172 brow_h=0.0035 brow_tilt=-1.1 nose_w=0.7441 nose_len=0.7952 nose_prot=0.7293 mouth_w=0.0161 jaw=1.0683 cheek=0.0323 chin_len=0.9306 chin_prot=0.0077\ncolour skin=#b5765a hair=#8e8b86 shirt=#4a5a48 shirt_ink=#3c493b pants=#3a3028 shoe=#2e2b36 accent=#e0b45c mouth=#825440 eye_white=#f7f4ee pupil=#241d18 skin_ink=#825440 pants_ink=#312822 shoe_ink=#79777e\npose stand\naction idle\nnote ست كبيرة في السن\n" },
+  { slug: "c103", name: "هيفاء", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c103\nname هيفاء\nbuild normal\nbody shoulder=0.4655 chest=0.4605 waist=0.4225 hips=0.5433 arm=0.0961 neck=0.0567 height_cm=171\nlook height=0.993 width=1.012 head=0.998 belly=0.19 hipw=0.274 hair=curly garment=tank beard=0\nface eye_w=0.0121 eye_h=0.0103 eye_gap=0.0319 lash=0.5 brow_w=0.0204 brow_h=0.0047 brow_tilt=-2.9 nose_w=1.0246 nose_len=1.0732 nose_prot=1.0523 mouth_w=0.0192 jaw=1.0948 cheek=0.0212 chin_len=0.9823 chin_prot=0.0045\ncolour skin=#6b4226 hair=#8e8b86 shirt=#2f6f6a shirt_ink=#265b56 pants=#282c38 shoe=#2e2b36 accent=#e0b45c mouth=#4d2f1b eye_white=#f7f4ee pupil=#241d18 skin_ink=#4d2f1b pants_ink=#22252f shoe_ink=#79777e\npose stand\naction idle\nnote ست كبيرة في السن\n" },
+  { slug: "c104", name: "كوثر", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c104\nname كوثر\nbuild normal\nbody shoulder=0.4563 chest=0.4754 waist=0.45 hips=0.544 arm=0.0942 neck=0.0556 height_cm=156\nlook height=0.909 width=0.992 head=0.994 belly=0.495 hipw=0.294 hair=ponytail garment=tee beard=0\nface eye_w=0.0146 eye_h=0.0128 eye_gap=0.0428 lash=0.4 brow_w=0.0158 brow_h=0.0037 brow_tilt=-1.3 nose_w=0.8972 nose_len=0.9463 nose_prot=0.8978 mouth_w=0.0178 jaw=1.028 cheek=0.0314 chin_len=1.0468 chin_prot=0.0083\ncolour skin=#d9a57a hair=#8e8b86 shirt=#5b3e6b shirt_ink=#4a3257 pants=#333d52 shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#2b3345 shoe_ink=#79777e\npose stand\naction idle\nnote ست كبيرة في السن\n" },
+  { slug: "c105", name: "ريم", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c105\nname ريم\nbuild normal\nbody shoulder=0.4899 chest=0.4984 waist=0.4652 hips=0.5675 arm=0.1012 neck=0.0596 height_cm=163\nlook height=0.949 width=1.065 head=1.019 belly=0.353 hipw=0.279 hair=bun garment=tee beard=0\nface eye_w=0.013 eye_h=0.011 eye_gap=0.0327 lash=0.77 brow_w=0.0208 brow_h=0.005 brow_tilt=-5.5 nose_w=0.9861 nose_len=1.1172 nose_prot=0.898 mouth_w=0.0183 jaw=0.868 cheek=0.0222 chin_len=1.081 chin_prot=0.0039\ncolour skin=#4e301c hair=#8e8b86 shirt=#2f6f6a shirt_ink=#265b56 pants=#3a3028 shoe=#2e2b36 accent=#e0b45c mouth=#382214 eye_white=#f7f4ee pupil=#241d18 skin_ink=#382214 pants_ink=#312822 shoe_ink=#79777e\npose stand\naction idle\nnote ست كبيرة في السن\n" },
+  { slug: "c106", name: "منى", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c106\nname منى\nbuild normal\nbody shoulder=0.4871 chest=0.4915 waist=0.4566 hips=0.5371 arm=0.1006 neck=0.0593 height_cm=168\nlook height=0.979 width=1.059 head=1.047 belly=0.305 hipw=0.217 hair=wavy garment=tee beard=0\nface eye_w=0.0133 eye_h=0.0096 eye_gap=0.0369 lash=0.61 brow_w=0.019 brow_h=0.0048 brow_tilt=-1.9 nose_w=0.9638 nose_len=1.0954 nose_prot=1.2214 mouth_w=0.0192 jaw=0.9146 cheek=0.0137 chin_len=1.1836 chin_prot=0.004\ncolour skin=#8d5a38 hair=#8e8b86 shirt=#d8a42c shirt_ink=#b18624 pants=#282c38 shoe=#2e2b36 accent=#e0b45c mouth=#654028 eye_white=#f7f4ee pupil=#241d18 skin_ink=#654028 pants_ink=#22252f shoe_ink=#79777e\npose stand\naction idle\nnote ست كبيرة في السن\n" },
+  { slug: "c107", name: "وئام", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c107\nname وئام\nbuild normal\nbody shoulder=0.4145 chest=0.4141 waist=0.3824 hips=0.5008 arm=0.0856 neck=0.0505 height_cm=160\nlook height=0.933 width=0.901 head=0.995 belly=0.248 hipw=0.282 hair=wavy garment=tee beard=0\nface eye_w=0.0147 eye_h=0.0099 eye_gap=0.039 lash=0.73 brow_w=0.0179 brow_h=0.005 brow_tilt=0.3 nose_w=0.9496 nose_len=0.8902 nose_prot=1.02 mouth_w=0.018 jaw=0.9476 cheek=0.0183 chin_len=1.1026 chin_prot=0.0036\ncolour skin=#e0b08a hair=#d8d2c4 shirt=#b08a5e shirt_ink=#90714d pants=#282c38 shoe=#2e2b36 accent=#e0b45c mouth=#a17e63 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a17e63 pants_ink=#22252f shoe_ink=#79777e\npose stand\naction idle\nnote ست كبيرة في السن\n" },
+  { slug: "c108", name: "يارا", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c108\nname يارا\nbuild normal\nbody shoulder=0.437 chest=0.4548 waist=0.4303 hips=0.5329 arm=0.0902 neck=0.0532 height_cm=169\nlook height=0.982 width=0.95 head=0.985 belly=0.489 hipw=0.308 hair=ponytail garment=tee beard=0\nface eye_w=0.0171 eye_h=0.0124 eye_gap=0.0427 lash=0.88 brow_w=0.0152 brow_h=0.0041 brow_tilt=9.9 nose_w=0.7309 nose_len=0.7835 nose_prot=0.8711 mouth_w=0.0154 jaw=0.9314 cheek=0.0289 chin_len=0.8909 chin_prot=0.0075\ncolour skin=#c08552 hair=#8e8b86 shirt=#b9c4ce shirt_ink=#97a0a8 pants=#2e352c shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#272d25 shoe_ink=#79777e\npose stand\naction idle\nnote ست كبيرة في السن\n" },
+  { slug: "c109", name: "مريم", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c109\nname مريم\nbuild normal\nbody shoulder=0.4292 chest=0.4472 waist=0.4235 hips=0.5042 arm=0.0886 neck=0.0522 height_cm=170\nlook height=0.991 width=0.933 head=1.021 belly=0.497 hipw=0.26 hair=wavy garment=tank beard=0\nface eye_w=0.0135 eye_h=0.0101 eye_gap=0.0335 lash=0.87 brow_w=0.0197 brow_h=0.0041 brow_tilt=-5.4 nose_w=0.8793 nose_len=0.9815 nose_prot=0.8453 mouth_w=0.0201 jaw=0.9735 cheek=0.0184 chin_len=1.1255 chin_prot=0.0039\ncolour skin=#e0b08a hair=#8e8b86 shirt=#3e576e shirt_ink=#32475a pants=#2f4466 shoe=#2e2b36 accent=#e0b45c mouth=#a17e63 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a17e63 pants_ink=#273956 shoe_ink=#79777e\npose stand\naction idle\nnote ست كبيرة في السن\n" },
+  { slug: "c110", name: "غادة", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c110\nname غادة\nbuild normal\nbody shoulder=0.495 chest=0.4978 waist=0.4615 hips=0.5856 arm=0.1022 neck=0.0603 height_cm=161\nlook height=0.936 width=1.076 head=1.008 belly=0.286 hipw=0.309 hair=bun garment=shirt beard=0\nface eye_w=0.0129 eye_h=0.0087 eye_gap=0.0381 lash=0.78 brow_w=0.0196 brow_h=0.0048 brow_tilt=1.4 nose_w=1.1063 nose_len=1.1974 nose_prot=1.2268 mouth_w=0.0218 jaw=0.9895 cheek=0.0128 chin_len=1.2278 chin_prot=0.0042\ncolour skin=#4e301c hair=#d8d2c4 shirt=#4a5a48 shirt_ink=#3c493b pants=#2a3346 shoe=#2e2b36 accent=#e0b45c mouth=#382214 eye_white=#f7f4ee pupil=#241d18 skin_ink=#382214 pants_ink=#232b3b shoe_ink=#79777e\npose stand\naction idle\nnote ست كبيرة في السن\n" },
+  { slug: "c111", name: "فارس", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c111\nname فارس\nbuild normal\nbody shoulder=0.5161 chest=0.5659 waist=0.5513 hips=0.4656 arm=0.1066 neck=0.0628 height_cm=181\nlook height=1.05 width=1.122 head=1.022 belly=0.813 hipw=0 hair=curly garment=tee beard=0\nface eye_w=0.0123 eye_h=0.0078 eye_gap=0.0399 lash=0.29 brow_w=0.0236 brow_h=0.0075 brow_tilt=6.5 nose_w=1.3039 nose_len=1.0909 nose_prot=1.0765 mouth_w=0.0275 jaw=1.0914 cheek=0.0354 chin_len=1.1652 chin_prot=0.0081\ncolour skin=#a9704a hair=#1a1520 shirt=#c43d3d shirt_ink=#a03232 pants=#334f77 shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#2b4365 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c112", name: "تقى", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c112\nname تقى\nbuild normal\nbody shoulder=0.529 chest=0.5588 waist=0.5333 hips=0.619 arm=0.1092 neck=0.0644 height_cm=181\nlook height=1.05 width=1.15 head=0.988 belly=0.58 hipw=0.315 hair=bun garment=tee beard=0\nface eye_w=0.0109 eye_h=0.0083 eye_gap=0.0425 lash=0.68 brow_w=0.0248 brow_h=0.0074 brow_tilt=-3.7 nose_w=1.0943 nose_len=1.1409 nose_prot=1.1823 mouth_w=0.0233 jaw=1.2599 cheek=0.0314 chin_len=1.0161 chin_prot=0.0072\ncolour skin=#b5765a hair=#1a1520 shirt=#d8a42c shirt_ink=#b18624 pants=#333d52 shoe=#2e2b36 accent=#e0b45c mouth=#825440 eye_white=#f7f4ee pupil=#241d18 skin_ink=#825440 pants_ink=#2b3345 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c113", name: "بلال", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c113\nname بلال\nbuild normal\nbody shoulder=0.5341 chest=0.5736 waist=0.5524 hips=0.4818 arm=0.1103 neck=0.065 height_cm=158\nlook height=0.92 width=1.161 head=1.028 belly=0.682 hipw=0 hair=bald garment=tee beard=0\nface eye_w=0.011 eye_h=0.0092 eye_gap=0.0356 lash=0.32 brow_w=0.019 brow_h=0.0053 brow_tilt=7.4 nose_w=0.8883 nose_len=1.0579 nose_prot=1.0491 mouth_w=0.0216 jaw=0.8531 cheek=0.0129 chin_len=1.1845 chin_prot=0.0042\ncolour skin=#8d5a38 hair=#2b1b12 shirt=#2e4b36 shirt_ink=#253d2c pants=#3b363e shoe=#2e2b36 accent=#e0b45c mouth=#654028 eye_white=#f7f4ee pupil=#241d18 skin_ink=#654028 pants_ink=#322d34 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c114", name: "عصام", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c114\nname عصام\nbuild normal\nbody shoulder=0.5046 chest=0.5441 waist=0.5252 hips=0.4553 arm=0.1042 neck=0.0614 height_cm=163\nlook height=0.948 width=1.097 head=1.021 belly=0.707 hipw=0 hair=bald garment=tee beard=1\nface eye_w=0.0135 eye_h=0.0101 eye_gap=0.0335 lash=0.41 brow_w=0.019 brow_h=0.005 brow_tilt=-5.4 nose_w=0.9792 nose_len=0.9038 nose_prot=0.8925 mouth_w=0.0184 jaw=1.0706 cheek=0.0198 chin_len=0.9366 chin_prot=0.004\ncolour skin=#a9704a hair=#1a1520 shirt=#e0d6c4 shirt_ink=#b7afa0 pants=#3a3a42 shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#313138 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c115", name: "أسامة", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c115\nname أسامة\nbuild normal\nbody shoulder=0.5327 chest=0.5599 waist=0.5327 hips=0.4806 arm=0.11 neck=0.0648 height_cm=182\nlook height=1.059 width=1.158 head=1.026 belly=0.549 hipw=0 hair=bald garment=tee beard=0\nface eye_w=0.0122 eye_h=0.0081 eye_gap=0.0406 lash=0.82 brow_w=0.0231 brow_h=0.0061 brow_tilt=9.1 nose_w=1.1596 nose_len=1.0748 nose_prot=1.1986 mouth_w=0.0254 jaw=1.2167 cheek=0.033 chin_len=1.1509 chin_prot=0.0074\ncolour skin=#4e301c hair=#2b1b12 shirt=#2f6f6a shirt_ink=#265b56 pants=#2f4466 shoe=#2e2b36 accent=#e0b45c mouth=#382214 eye_white=#f7f4ee pupil=#241d18 skin_ink=#382214 pants_ink=#273956 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c116", name: "رحاب", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c116\nname رحاب\nbuild normal\nbody shoulder=0.5327 chest=0.5585 waist=0.5307 hips=0.6214 arm=0.11 neck=0.0648 height_cm=179\nlook height=1.04 width=1.158 head=1.022 belly=0.534 hipw=0.313 hair=ponytail garment=shirt beard=0\nface eye_w=0.0116 eye_h=0.0091 eye_gap=0.0392 lash=0.47 brow_w=0.0247 brow_h=0.007 brow_tilt=-1.2 nose_w=1.3062 nose_len=1.0542 nose_prot=1.1844 mouth_w=0.0266 jaw=1.1426 cheek=0.0327 chin_len=0.9994 chin_prot=0.0071\ncolour skin=#6b4226 hair=#6b3a22 shirt=#c86a2a shirt_ink=#a45622 pants=#3a3a42 shoe=#2e2b36 accent=#e0b45c mouth=#4d2f1b eye_white=#f7f4ee pupil=#241d18 skin_ink=#4d2f1b pants_ink=#313138 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c117", name: "جمانة", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c117\nname جمانة\nbuild normal\nbody shoulder=0.5129 chest=0.5568 waist=0.5395 hips=0.555 arm=0.1059 neck=0.0624 height_cm=170\nlook height=0.988 width=1.115 head=1.043 belly=0.75 hipw=0.205 hair=ponytail garment=tee beard=0\nface eye_w=0.0145 eye_h=0.0106 eye_gap=0.0339 lash=0.49 brow_w=0.021 brow_h=0.0042 brow_tilt=-2.5 nose_w=0.8568 nose_len=0.9213 nose_prot=0.9586 mouth_w=0.0212 jaw=0.9781 cheek=0.0191 chin_len=1.0865 chin_prot=0.0039\ncolour skin=#e0b08a hair=#1a1520 shirt=#8c4a38 shirt_ink=#723c2d pants=#334f77 shoe=#2e2b36 accent=#e0b45c mouth=#a17e63 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a17e63 pants_ink=#2b4365 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c118", name: "بسمة", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c118\nname بسمة\nbuild normal\nbody shoulder=0.5313 chest=0.5712 waist=0.5505 hips=0.5644 arm=0.1097 neck=0.0647 height_cm=176\nlook height=1.024 width=1.155 head=1.041 belly=0.689 hipw=0.189 hair=ponytail garment=tee beard=0\nface eye_w=0.0125 eye_h=0.0079 eye_gap=0.0344 lash=0.74 brow_w=0.025 brow_h=0.0065 brow_tilt=-1.5 nose_w=1.2002 nose_len=1.1442 nose_prot=1.1081 mouth_w=0.0275 jaw=1.2036 cheek=0.0369 chin_len=1.1586 chin_prot=0.0088\ncolour skin=#8d5a38 hair=#1a1520 shirt=#9eb4c8 shirt_ink=#8193a4 pants=#353330 shoe=#2e2b36 accent=#e0b45c mouth=#654028 eye_white=#f7f4ee pupil=#241d18 skin_ink=#654028 pants_ink=#2d2b28 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c119", name: "حازم", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c119\nname حازم\nbuild normal\nbody shoulder=0.5327 chest=0.5801 waist=0.5631 hips=0.4806 arm=0.11 neck=0.0648 height_cm=177\nlook height=1.028 width=1.158 head=1.026 belly=0.77 hipw=0 hair=short garment=shirt beard=1\nface eye_w=0.0133 eye_h=0.0093 eye_gap=0.0329 lash=0.57 brow_w=0.021 brow_h=0.0052 brow_tilt=1.7 nose_w=0.9473 nose_len=1.2324 nose_prot=1.0192 mouth_w=0.0191 jaw=0.9369 cheek=0.0153 chin_len=0.9688 chin_prot=0.0038\ncolour skin=#d9a57a hair=#6b3a22 shirt=#5a6b3e shirt_ink=#495732 pants=#3a3028 shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#312822 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c120", name: "نبيل", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c120\nname نبيل\nbuild normal\nbody shoulder=0.5161 chest=0.5583 waist=0.5398 hips=0.4656 arm=0.1066 neck=0.0628 height_cm=182\nlook height=1.059 width=1.122 head=0.978 belly=0.727 hipw=0 hair=curly garment=shirt beard=0\nface eye_w=0.0137 eye_h=0.0136 eye_gap=0.0391 lash=0.28 brow_w=0.0157 brow_h=0.0042 brow_tilt=3.2 nose_w=0.8026 nose_len=0.8162 nose_prot=0.9123 mouth_w=0.0182 jaw=1.1507 cheek=0.0269 chin_len=0.8583 chin_prot=0.0074\ncolour skin=#e0b08a hair=#1a1520 shirt=#7a2e33 shirt_ink=#642529 pants=#334f77 shoe=#2e2b36 accent=#e0b45c mouth=#a17e63 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a17e63 pants_ink=#2b4365 shoe_ink=#79777e\npose stand\naction idle\nnote تخين\n" },
+  { slug: "c121", name: "أنس", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c121\nname أنس\nbuild normal\nbody shoulder=0.4582 chest=0.4564 waist=0.4206 hips=0.4133 arm=0.0946 neck=0.0558 height_cm=164\nlook height=0.956 width=0.996 head=1.208 belly=0.23 hipw=0 hair=afro garment=tee beard=0\nface eye_w=0.014 eye_h=0.0146 eye_gap=0.0432 lash=0.46 brow_w=0.0173 brow_h=0.004 brow_tilt=7.2 nose_w=0.8082 nose_len=0.8307 nose_prot=0.8177 mouth_w=0.0179 jaw=1.1256 cheek=0.0327 chin_len=0.9825 chin_prot=0.0074\ncolour skin=#c08552 hair=#2b1b12 shirt=#9eb4c8 shirt_ink=#8193a4 pants=#2a3346 shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#232b3b shoe_ink=#79777e\npose stand\naction idle\nnote شاب\n" },
+  { slug: "c122", name: "ياسمين", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c122\nname ياسمين\nbuild normal\nbody shoulder=0.4572 chest=0.4517 waist=0.4141 hips=0.5241 arm=0.0944 neck=0.0557 height_cm=174\nlook height=1.014 width=0.994 head=1.043 belly=0.182 hipw=0.248 hair=afro garment=tank beard=0\nface eye_w=0.0119 eye_h=0.0085 eye_gap=0.0403 lash=0.86 brow_w=0.0228 brow_h=0.0072 brow_tilt=3.3 nose_w=1.1576 nose_len=1.1193 nose_prot=0.9948 mouth_w=0.0233 jaw=1.1215 cheek=0.0351 chin_len=1.0575 chin_prot=0.0078\ncolour skin=#8d5a38 hair=#2b1b12 shirt=#c86a2a shirt_ink=#a45622 pants=#4a443a shoe=#2e2b36 accent=#e0b45c mouth=#654028 eye_white=#f7f4ee pupil=#241d18 skin_ink=#654028 pants_ink=#3e3931 shoe_ink=#79777e\npose stand\naction idle\nnote شابة\n" },
+  { slug: "c123", name: "كريم", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c123\nname كريم\nbuild normal\nbody shoulder=0.3997 chest=0.3936 waist=0.36 hips=0.3606 arm=0.0826 neck=0.0487 height_cm=120\nlook height=0.696 width=0.869 head=1.16 belly=0.163 hipw=0 hair=wavy garment=tee beard=0\nface eye_w=0.0138 eye_h=0.014 eye_gap=0.036 lash=0.84 brow_w=0.0169 brow_h=0.0034 brow_tilt=5.8 nose_w=0.8683 nose_len=0.9713 nose_prot=0.7726 mouth_w=0.0156 jaw=1.0098 cheek=0.0326 chin_len=1.0352 chin_prot=0.0073\ncolour skin=#6b4226 hair=#6b3a22 shirt=#9eb4c8 shirt_ink=#8193a4 pants=#333d52 shoe=#2e2b36 accent=#e0b45c mouth=#4d2f1b eye_white=#f7f4ee pupil=#241d18 skin_ink=#4d2f1b pants_ink=#2b3345 shoe_ink=#79777e\npose stand\naction idle\nnote شاب\n" },
+  { slug: "c124", name: "جابر", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c124\nname جابر\nbuild normal\nbody shoulder=0.3928 chest=0.3762 waist=0.338 hips=0.3544 arm=0.0811 neck=0.0478 height_cm=187\nlook height=1.087 width=0.854 head=1.169 belly=0.007 hipw=0 hair=afro garment=shirt beard=1\nface eye_w=0.0138 eye_h=0.0106 eye_gap=0.0379 lash=0.83 brow_w=0.0176 brow_h=0.0048 brow_tilt=-0.6 nose_w=0.978 nose_len=1.0754 nose_prot=0.9386 mouth_w=0.0192 jaw=0.88 cheek=0.0198 chin_len=1.0552 chin_prot=0.0044\ncolour skin=#e0b08a hair=#6b3a22 shirt=#b9c4ce shirt_ink=#97a0a8 pants=#282c38 shoe=#2e2b36 accent=#e0b45c mouth=#a17e63 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a17e63 pants_ink=#22252f shoe_ink=#79777e\npose stand\naction idle\nnote شاب\n" },
+  { slug: "c125", name: "محمد", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c125\nname محمد\nbuild normal\nbody shoulder=0.5184 chest=0.5047 waist=0.4584 hips=0.4677 arm=0.1071 neck=0.0631 height_cm=177\nlook height=1.031 width=1.127 head=1.157 belly=0.099 hipw=0 hair=afro garment=hoodie beard=0\nface eye_w=0.014 eye_h=0.0133 eye_gap=0.0433 lash=0.49 brow_w=0.0143 brow_h=0.0042 brow_tilt=-3.9 nose_w=0.7371 nose_len=0.7896 nose_prot=0.7399 mouth_w=0.0165 jaw=0.9518 cheek=0.0281 chin_len=0.9944 chin_prot=0.0073\ncolour skin=#e8c4a4 hair=#1a1520 shirt=#2b6b8a shirt_ink=#235771 pants=#334f77 shoe=#2e2b36 accent=#e0b45c mouth=#a78d76 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a78d76 pants_ink=#2b4365 shoe_ink=#79777e\npose stand\naction idle\nnote شاب\n" },
+  { slug: "c126", name: "بشرى", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c126\nname بشرى\nbuild normal\nbody shoulder=0.4775 chest=0.4594 waist=0.4139 hips=0.5491 arm=0.0986 neck=0.0581 height_cm=145\nlook height=0.842 width=1.038 head=1.176 belly=0.032 hipw=0.263 hair=wavy garment=tank beard=0\nface eye_w=0.0159 eye_h=0.012 eye_gap=0.0401 lash=0.73 brow_w=0.0156 brow_h=0.0041 brow_tilt=-4.6 nose_w=0.8388 nose_len=0.8606 nose_prot=0.9159 mouth_w=0.0157 jaw=0.9275 cheek=0.0273 chin_len=1.0142 chin_prot=0.0072\ncolour skin=#b5765a hair=#1a1520 shirt=#b08a5e shirt_ink=#90714d pants=#2f4466 shoe=#2e2b36 accent=#e0b45c mouth=#825440 eye_white=#f7f4ee pupil=#241d18 skin_ink=#825440 pants_ink=#273956 shoe_ink=#79777e\npose stand\naction idle\nnote شابة\n" },
+  { slug: "c127", name: "دعاء", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c127\nname دعاء\nbuild normal\nbody shoulder=0.3712 chest=0.3743 waist=0.3475 hips=0.4731 arm=0.0767 neck=0.0452 height_cm=158\nlook height=0.919 width=0.807 head=1.093 belly=0.3 hipw=0.307 hair=ponytail garment=hoodie beard=0\nface eye_w=0.0122 eye_h=0.0086 eye_gap=0.0348 lash=0.3 brow_w=0.0236 brow_h=0.0065 brow_tilt=9.2 nose_w=1.1039 nose_len=0.9805 nose_prot=1.1867 mouth_w=0.0238 jaw=1.1289 cheek=0.0301 chin_len=1.1436 chin_prot=0.0082\ncolour skin=#e8c4a4 hair=#2b1b12 shirt=#c9637a shirt_ink=#a45164 pants=#4a443a shoe=#2e2b36 accent=#e0b45c mouth=#a78d76 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a78d76 pants_ink=#3e3931 shoe_ink=#79777e\npose stand\naction idle\nnote شابة\n" },
+  { slug: "c128", name: "ياسر", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c128\nname ياسر\nbuild normal\nbody shoulder=0.494 chest=0.4732 waist=0.4251 hips=0.4457 arm=0.102 neck=0.0601 height_cm=169\nlook height=0.98 width=1.074 head=1.163 belly=0.007 hipw=0 hair=short garment=tee beard=0\nface eye_w=0.0154 eye_h=0.0141 eye_gap=0.039 lash=0.34 brow_w=0.0172 brow_h=0.0037 brow_tilt=-4.8 nose_w=0.8136 nose_len=0.7752 nose_prot=0.7591 mouth_w=0.0169 jaw=1.0499 cheek=0.027 chin_len=0.9066 chin_prot=0.0084\ncolour skin=#e8c4a4 hair=#1a1520 shirt=#9eb4c8 shirt_ink=#8193a4 pants=#4a443a shoe=#2e2b36 accent=#e0b45c mouth=#a78d76 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a78d76 pants_ink=#3e3931 shoe_ink=#79777e\npose stand\naction idle\nnote شاب\n" },
+  { slug: "c129", name: "رامي", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c129\nname رامي\nbuild normal\nbody shoulder=0.4352 chest=0.4162 waist=0.3737 hips=0.3926 arm=0.0899 neck=0.053 height_cm=84\nlook height=0.491 width=0.946 head=1.176 belly=0 hipw=0 hair=buzz garment=shirt beard=0\nface eye_w=0.0107 eye_h=0.0084 eye_gap=0.0364 lash=0.58 brow_w=0.0269 brow_h=0.0065 brow_tilt=-3.4 nose_w=1.2621 nose_len=1.1671 nose_prot=1.086 mouth_w=0.0266 jaw=1.095 cheek=0.033 chin_len=1.0741 chin_prot=0.0084\ncolour skin=#a9704a hair=#6b3a22 shirt=#6a3b2e shirt_ink=#563025 pants=#334f77 shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#2b4365 shoe_ink=#79777e\npose stand\naction idle\nnote طفل\n" },
+  { slug: "c130", name: "عابد", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c130\nname عابد\nbuild normal\nbody shoulder=0.4246 chest=0.4061 waist=0.3646 hips=0.383 arm=0.0877 neck=0.0517 height_cm=104\nlook height=0.604 width=0.923 head=1.222 belly=0 hipw=0 hair=buzz garment=hoodie beard=0\nface eye_w=0.013 eye_h=0.0107 eye_gap=0.0373 lash=0.77 brow_w=0.0192 brow_h=0.0041 brow_tilt=-4.4 nose_w=0.922 nose_len=0.9298 nose_prot=0.8683 mouth_w=0.0175 jaw=0.8867 cheek=0.02 chin_len=0.9626 chin_prot=0.0045\ncolour skin=#b5765a hair=#6b3a22 shirt=#37473c shirt_ink=#2d3a31 pants=#282c38 shoe=#2e2b36 accent=#e0b45c mouth=#825440 eye_white=#f7f4ee pupil=#241d18 skin_ink=#825440 pants_ink=#22252f shoe_ink=#79777e\npose stand\naction idle\nnote طفل\n" },
+  { slug: "c131", name: "حسين", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c131\nname حسين\nbuild normal\nbody shoulder=0.4227 chest=0.4044 waist=0.363 hips=0.3814 arm=0.0873 neck=0.0515 height_cm=93\nlook height=0.543 width=0.919 head=1.241 belly=0 hipw=0 hair=afro garment=hoodie beard=0\nface eye_w=0.0123 eye_h=0.0096 eye_gap=0.0318 lash=0.25 brow_w=0.0224 brow_h=0.0049 brow_tilt=-0.9 nose_w=0.8908 nose_len=1.0347 nose_prot=1.1002 mouth_w=0.0191 jaw=0.955 cheek=0.0145 chin_len=1.1557 chin_prot=0.004\ncolour skin=#d9a57a hair=#6b3a22 shirt=#7a6a55 shirt_ink=#645645 pants=#333d52 shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#2b3345 shoe_ink=#79777e\npose stand\naction idle\nnote طفل\n" },
+  { slug: "c132", name: "هشام", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c132\nname هشام\nbuild normal\nbody shoulder=0.4154 chest=0.3973 waist=0.3567 hips=0.3747 arm=0.0858 neck=0.0506 height_cm=103\nlook height=0.598 width=0.903 head=1.298 belly=0 hipw=0 hair=buzz garment=shirt beard=0\nface eye_w=0.0143 eye_h=0.0094 eye_gap=0.0337 lash=0.32 brow_w=0.0198 brow_h=0.005 brow_tilt=-3.6 nose_w=1.025 nose_len=1.0409 nose_prot=1.0305 mouth_w=0.0186 jaw=1.0261 cheek=0.0198 chin_len=0.9111 chin_prot=0.0044\ncolour skin=#a9704a hair=#2b1b12 shirt=#333e5a shirt_ink=#293249 pants=#25252b shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#1f1f24 shoe_ink=#79777e\npose stand\naction idle\nnote طفل\n" },
+  { slug: "c133", name: "فادي", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c133\nname فادي\nbuild normal\nbody shoulder=0.4089 chest=0.3912 waist=0.3512 hips=0.3689 arm=0.0845 neck=0.0498 height_cm=95\nlook height=0.553 width=0.889 head=1.171 belly=0 hipw=0 hair=afro garment=shirt beard=0\nface eye_w=0.0141 eye_h=0.0127 eye_gap=0.0359 lash=0.52 brow_w=0.0143 brow_h=0.0035 brow_tilt=-2.3 nose_w=0.7361 nose_len=0.8381 nose_prot=0.8064 mouth_w=0.0186 jaw=1.0883 cheek=0.0319 chin_len=0.9306 chin_prot=0.0077\ncolour skin=#6b4226 hair=#2b1b12 shirt=#2b6b8a shirt_ink=#235771 pants=#3b363e shoe=#2e2b36 accent=#e0b45c mouth=#4d2f1b eye_white=#f7f4ee pupil=#241d18 skin_ink=#4d2f1b pants_ink=#322d34 shoe_ink=#79777e\npose stand\naction idle\nnote طفل\n" },
+  { slug: "c134", name: "سلوى", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c134\nname سلوى\nbuild normal\nbody shoulder=0.4467 chest=0.4272 waist=0.3835 hips=0.5321 arm=0.0922 neck=0.0544 height_cm=94\nlook height=0.546 width=0.971 head=1.167 belly=0 hipw=0.287 hair=bun garment=tee beard=0\nface eye_w=0.0114 eye_h=0.0096 eye_gap=0.0331 lash=0.46 brow_w=0.0185 brow_h=0.0047 brow_tilt=-0.4 nose_w=1.0454 nose_len=1.1258 nose_prot=1.0847 mouth_w=0.02 jaw=0.9571 cheek=0.0137 chin_len=1.1684 chin_prot=0.004\ncolour skin=#a9704a hair=#1a1520 shirt=#2b6b8a shirt_ink=#235771 pants=#4a443a shoe=#2e2b36 accent=#e0b45c mouth=#795035 eye_white=#f7f4ee pupil=#241d18 skin_ink=#795035 pants_ink=#3e3931 shoe_ink=#79777e\npose stand\naction idle\nnote طفل\n" },
+  { slug: "c135", name: "آية", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c135\nname آية\nbuild normal\nbody shoulder=0.4204 chest=0.4093 waist=0.3716 hips=0.4702 arm=0.0868 neck=0.0512 height_cm=192\nlook height=1.114 width=0.914 head=0.973 belly=0.098 hipw=0.202 hair=long garment=hoodie beard=0\nface eye_w=0.011 eye_h=0.0082 eye_gap=0.0362 lash=0.64 brow_w=0.0249 brow_h=0.0063 brow_tilt=2 nose_w=1.0647 nose_len=1.0617 nose_prot=1.0311 mouth_w=0.0246 jaw=1.2744 cheek=0.0313 chin_len=1.1147 chin_prot=0.0077\ncolour skin=#e8c4a4 hair=#1a1520 shirt=#2b6b8a shirt_ink=#235771 pants=#4a443a shoe=#2e2b36 accent=#e0b45c mouth=#a78d76 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a78d76 pants_ink=#3e3931 shoe_ink=#79777e\npose stand\naction idle\nnote شابة\n" },
+  { slug: "c136", name: "إبراهيم", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c136\nname إبراهيم\nbuild normal\nbody shoulder=0.4968 chest=0.4997 waist=0.4633 hips=0.4482 arm=0.1026 neck=0.0605 height_cm=169\nlook height=0.983 width=1.08 head=0.986 belly=0.287 hipw=0 hair=wavy garment=shirt beard=1\nface eye_w=0.0142 eye_h=0.0129 eye_gap=0.0343 lash=0.59 brow_w=0.0156 brow_h=0.0035 brow_tilt=3.6 nose_w=0.8281 nose_len=0.8091 nose_prot=0.8915 mouth_w=0.0186 jaw=0.9516 cheek=0.0265 chin_len=1.0264 chin_prot=0.0082\ncolour skin=#c08552 hair=#6b3a22 shirt=#c9637a shirt_ink=#a45164 pants=#282c38 shoe=#2e2b36 accent=#e0b45c mouth=#8a5f3b eye_white=#f7f4ee pupil=#241d18 skin_ink=#8a5f3b pants_ink=#22252f shoe_ink=#79777e\npose stand\naction idle\nnote شاب\n" },
+  { slug: "c137", name: "عادل", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c137\nname عادل\nbuild normal\nbody shoulder=0.5143 chest=0.5211 waist=0.4853 hips=0.464 arm=0.1062 neck=0.0626 height_cm=162\nlook height=0.944 width=1.118 head=0.992 belly=0.33 hipw=0 hair=afro garment=tee beard=0\nface eye_w=0.0107 eye_h=0.0084 eye_gap=0.0381 lash=0.41 brow_w=0.0243 brow_h=0.0066 brow_tilt=6.9 nose_w=1.2962 nose_len=1.0265 nose_prot=1.0826 mouth_w=0.0239 jaw=1.111 cheek=0.031 chin_len=1.1265 chin_prot=0.0071\ncolour skin=#8d5a38 hair=#2b1b12 shirt=#9eb4c8 shirt_ink=#8193a4 pants=#3a3028 shoe=#2e2b36 accent=#e0b45c mouth=#654028 eye_white=#f7f4ee pupil=#241d18 skin_ink=#654028 pants_ink=#312822 shoe_ink=#79777e\npose stand\naction idle\nnote شاب\n" },
+  { slug: "c138", name: "ضياء", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c138\nname ضياء\nbuild normal\nbody shoulder=0.4986 chest=0.4965 waist=0.4575 hips=0.4499 arm=0.103 neck=0.0607 height_cm=165\nlook height=0.962 width=1.084 head=1.057 belly=0.228 hipw=0 hair=wavy garment=hoodie beard=0\nface eye_w=0.0141 eye_h=0.0121 eye_gap=0.0416 lash=0.32 brow_w=0.0154 brow_h=0.0037 brow_tilt=5.7 nose_w=0.7617 nose_len=0.7952 nose_prot=0.8099 mouth_w=0.0174 jaw=0.9823 cheek=0.0326 chin_len=0.989 chin_prot=0.0077\ncolour skin=#e8c4a4 hair=#6b3a22 shirt=#c9637a shirt_ink=#a45164 pants=#4a443a shoe=#2e2b36 accent=#e0b45c mouth=#a78d76 eye_white=#f7f4ee pupil=#241d18 skin_ink=#a78d76 pants_ink=#3e3931 shoe_ink=#79777e\npose stand\naction idle\nnote شاب\n" },
+  { slug: "c139", name: "قاسم", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c139\nname قاسم\nbuild normal\nbody shoulder=0.5198 chest=0.5072 waist=0.4613 hips=0.4689 arm=0.1073 neck=0.0633 height_cm=164\nlook height=0.955 width=1.13 head=0.97 belly=0.112 hipw=0 hair=short garment=hoodie beard=0\nface eye_w=0.011 eye_h=0.0093 eye_gap=0.0374 lash=0.41 brow_w=0.0197 brow_h=0.0052 brow_tilt=8.5 nose_w=0.921 nose_len=1.0791 nose_prot=1.1673 mouth_w=0.018 jaw=0.9252 cheek=0.0129 chin_len=1.1618 chin_prot=0.0039\ncolour skin=#d9a57a hair=#2b1b12 shirt=#b9c4ce shirt_ink=#97a0a8 pants=#3a3028 shoe=#2e2b36 accent=#e0b45c mouth=#9c7657 eye_white=#f7f4ee pupil=#241d18 skin_ink=#9c7657 pants_ink=#312822 shoe_ink=#79777e\npose stand\naction idle\nnote شاب\n" },
+  { slug: "c140", name: "إيمان", text: "# Lazem character — من كاست الريندرر\nformat lazmi-character/1\nid c140\nname إيمان\nbuild normal\nbody shoulder=0.5065 chest=0.4875 waist=0.4395 hips=0.5748 arm=0.1046 neck=0.0617 height_cm=155\nlook height=0.901 width=1.101 head=1.058 belly=0.035 hipw=0.262 hair=long garment=shirt beard=0\nface eye_w=0.0118 eye_h=0.0079 eye_gap=0.0337 lash=0.35 brow_w=0.0252 brow_h=0.0072 brow_tilt=6.4 nose_w=1.0623 nose_len=1.0879 nose_prot=0.9926 mouth_w=0.0265 jaw=1.2223 cheek=0.0348 chin_len=1.1186 chin_prot=0.0089\ncolour skin=#b5765a hair=#2b1b12 shirt=#333e5a shirt_ink=#293249 pants=#2f4466 shoe=#2e2b36 accent=#e0b45c mouth=#825440 eye_white=#f7f4ee pupil=#241d18 skin_ink=#825440 pants_ink=#273956 shoe_ink=#79777e\npose stand\naction idle\nnote شابة\n" },
+];
+
+/*SEEDS-END*/
+</script>
+<script>
+/*APP-START*/
+/* ============================================================
+   لازم أنيميتور — Lazem Animator
+   ملف واحد: قراءة .character، مكتبة، ومسرح بوضعيات.
+   ============================================================ */
+'use strict';
+
+const FMT = 'lazmi-character/1';
+const STORE_KEY = 'lazem.animator.library.v1';
+const LAST_KEY = 'lazem.animator.last.v1';
+
+const BODY_KEYS = ['shoulder', 'chest', 'waist', 'hips', 'arm', 'neck', 'height_cm'];
+const PAL_KEYS = ['skin', 'hair', 'shirt', 'shirt_ink', 'pants', 'shoe', 'accent',
+                  'mouth', 'eye_white', 'pupil', 'skin_ink', 'pants_ink', 'shoe_ink', 'hat'];
+const LOOK_KEYS = ['height', 'width', 'head', 'belly', 'hipw', 'hair', 'garment', 'beard'];
+const FACE_KEYS = ['eye_w', 'eye_h', 'eye_gap', 'eye_y', 'lash', 'brow_w', 'brow_h', 'brow_y',
+                   'brow_d', 'brow_tilt', 'nose_w', 'nose_len', 'nose_prot', 'mouth_w',
+                   'mouth_h', 'mouth_y', 'jaw', 'cheek', 'chin_len', 'chin_prot'];
+
+const DEFAULT_PALETTE = {
+  skin: '#d9a680', hair: '#2b2118', shirt: '#4f7f9e', shirt_ink: '#2f556d',
+  pants: '#3c4457', shoe: '#2f2a26', accent: '#e0b45c', mouth: '#a4574e',
+  eye_white: '#fbfaf6', pupil: '#241d18',
+};
+const DEFAULT_BODY = { shoulder: 0.46, chest: 0.44, waist: 0.395, hips: 0.415,
+                       arm: 0.095, neck: 0.056, height_cm: 172 };
+
+const BUILD_LABELS = { slim: 'نحيف', normal: 'عادي', muscular: 'عضل',
+                       heavy: 'تخين', tall: 'طويل', short: 'قصير' };
+
+/* ---------------------------- أدوات صغيرة ---------------------------- */
+
+function uid(prefix) {
+  return (prefix || 'ch') + '-' + Math.random().toString(36).slice(2, 8);
+}
+
+function num(v) {
+  const r = Math.round(Number(v) * 10000) / 10000;
+  if (!isFinite(r)) return '0';
+  let s = r.toFixed(4).replace(/0+$/, '').replace(/\.$/, '');
+  return s === '' || s === '-0' ? '0' : s;
+}
+
+function shade(hex, amount) {
+  const h = String(hex || '#888888').replace('#', '');
+  const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+  let r = parseInt(full.slice(0, 2), 16), g = parseInt(full.slice(2, 4), 16), b = parseInt(full.slice(4, 6), 16);
+  if (!isFinite(r)) { r = 136; g = 136; b = 136; }
+  if (amount < 0) { const f = 1 + amount; r = Math.round(r * f); g = Math.round(g * f); b = Math.round(b * f); }
+  else { r = Math.round(r + (255 - r) * amount); g = Math.round(g + (255 - g) * amount); b = Math.round(b + (255 - b) * amount); }
+  const c = (v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0');
+  return '#' + c(r) + c(g) + c(b);
+}
+
+/* ============================ ملف .character ============================ */
+/* نصّ عادي، سطر لكل حاجة:
+     format lazmi-character/1
+     name حازم
+     body shoulder=0.46 chest=0.44 ...
+     colour skin=#d9a680 shirt=#4f7f9e ...
+     pose stand
+     part tshirt front
+     stroke outline line=#2f556d w=0.0085 fill=#4f7f9e closed corners=0,6,7
+     pts 0.5 0.117 0.586 0.118
+     end
+*/
+
+function writeCharacter(ch) {
+  const L = [];
+  L.push('# Lazem character — لازم كريتور / لازم أنيميتور');
+  L.push('# سطر لكل حاجة. اللي بعد # مش بيتقرا. عدّل الأرقام براحتك.');
+  L.push('format ' + FMT);
+  L.push('id ' + (ch.id || uid('ch')));
+  L.push('name ' + (ch.name || 'بلا اسم'));
+  L.push('build ' + (ch.build || 'normal'));
+  const body = ch.body || {};
+  L.push('body ' + BODY_KEYS.filter((k) => body[k] !== undefined)
+    .map((k) => k + '=' + num(body[k])).join(' '));
+  const pal = ch.palette || {};
+  L.push('colour ' + PAL_KEYS.filter((k) => pal[k]).map((k) => k + '=' + pal[k]).join(' '));
+  const look = ch.look || {};
+  const lookKeys = LOOK_KEYS.filter((k) => look[k] !== undefined && look[k] !== null && look[k] !== '');
+  if (lookKeys.length) {
+    L.push('look ' + lookKeys.map((k) => k + '=' + (typeof look[k] === 'number' ? num(look[k]) : look[k])).join(' '));
+  }
+  const face = ch.face || {};
+  const faceKeys = FACE_KEYS.filter((k) => face[k] !== undefined && face[k] !== null && face[k] !== '');
+  if (faceKeys.length) L.push('face ' + faceKeys.map((k) => k + '=' + num(face[k])).join(' '));
+  if (ch.note) L.push('note ' + ch.note);
+  L.push('pose ' + (ch.pose || 'stand'));
+  L.push('action ' + (ch.action || 'idle'));
+  const parts = ch.parts || {};
+  for (const g of Object.keys(parts)) {
+    for (const s of Object.keys(parts[g] || {})) {
+      const strokes = (parts[g][s] || {}).strokes || [];
+      if (!strokes.length) continue;
+      L.push('part ' + g + ' ' + s);
+      for (const st of strokes) {
+        let line = 'stroke ' + (st.role || 'detail') + ' line=' + (st.line || '#333333') + ' w=' + num(st.w || 0.006);
+        if (st.fill) line += ' fill=' + st.fill;
+        if (st.closed) line += ' closed';
+        if (st.corners && st.corners.length) line += ' corners=' + st.corners.join(',');
+        L.push(line);
+        const pts = st.pts || [];
+        for (let i = 0; i < pts.length; i += 6) {
+          L.push('pts ' + pts.slice(i, i + 6).map((p) => num(p[0]) + ' ' + num(p[1])).join(' '));
+        }
+      }
+      L.push('end');
+    }
+  }
+  return L.join('\n') + '\n';
+}
+
+function parseCharacter(text) {
+  const ch = { id: '', name: '', build: 'normal', body: {}, palette: {},
+               pose: 'stand', action: 'idle', parts: {} };
+  let part = null, stroke = null;
+  const lines = String(text).split(/\r?\n/);
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line || line[0] === '#' || line[0] === ';') continue;
+    const tok = line.split(/\s+/);
+    const key = tok[0].toLowerCase();
+    if (key === 'format') {
+      if (tok[1] && tok[1] !== FMT) throw new Error('صيغة مش معروفة: ' + tok[1]);
+    } else if (key === 'id') {
+      ch.id = tok.slice(1).join(' ');
+    } else if (key === 'name') {
+      ch.name = line.slice(4).trim();
+    } else if (key === 'build') {
+      ch.build = tok[1] || 'normal';
+    } else if (key === 'body' || key === 'colour' || key === 'color') {
+      const tgt = key === 'body' ? ch.body : ch.palette;
+      for (const kv of tok.slice(1)) {
+        const eq = kv.indexOf('=');
+        if (eq < 1) continue;
+        const k = kv.slice(0, eq), v = kv.slice(eq + 1);
+        tgt[k] = key === 'body' ? parseFloat(v) : v;
+      }
+    } else if (key === 'look') {
+      ch.look = ch.look || {};
+      for (const kv of tok.slice(1)) {
+        const eq = kv.indexOf('=');
+        if (eq < 1) continue;
+        const k = kv.slice(0, eq), v = kv.slice(eq + 1);
+        ch.look[k] = (v !== '' && isFinite(Number(v))) ? Number(v) : v;
+      }
+    } else if (key === 'face') {
+      ch.face = ch.face || {};
+      for (const kv of tok.slice(1)) {
+        const eq = kv.indexOf('=');
+        if (eq < 1) continue;
+        ch.face[kv.slice(0, eq)] = Number(kv.slice(eq + 1));
+      }
+    } else if (key === 'note') {
+      ch.note = line.slice(4).trim();
+    } else if (key === 'pose') {
+      ch.pose = tok[1] || 'stand';
+    } else if (key === 'action') {
+      ch.action = tok[1] || 'idle';
+    } else if (key === 'part') {
+      const g = tok[1] || 'tshirt', s = tok[2] || 'front';
+      ch.parts[g] = ch.parts[g] || {};
+      ch.parts[g][s] = { strokes: [] };
+      part = ch.parts[g][s];
+      stroke = null;
+    } else if (key === 'stroke') {
+      if (!part) continue;
+      stroke = { role: tok[1] || 'detail', line: '#333333', w: 0.006,
+                 fill: null, closed: false, corners: [], pts: [] };
+      for (const kv of tok.slice(2)) {
+        const eq = kv.indexOf('=');
+        const k = eq < 0 ? kv : kv.slice(0, eq);
+        const v = eq < 0 ? null : kv.slice(eq + 1);
+        if (k === 'line' || k === 'colour' || k === 'color') stroke.line = v;
+        else if (k === 'w' || k === 'width') stroke.w = parseFloat(v);
+        else if (k === 'fill') stroke.fill = v;
+        else if (k === 'closed') stroke.closed = v === null ? true : (v === '1' || v === 'true');
+        else if (k === 'corners') stroke.corners = v ? v.split(',').map(Number).filter((n) => !isNaN(n)) : [];
+      }
+      part.strokes.push(stroke);
+    } else if (key === 'pts') {
+      if (!stroke) continue;
+      const nums = tok.slice(1).map(Number).filter((n) => !isNaN(n));
+      for (let i = 0; i + 1 < nums.length; i += 2) stroke.pts.push([nums[i], nums[i + 1]]);
+    } else if (key === 'end') {
+      part = null; stroke = null;
+    }
+  }
+  if (!ch.name) ch.name = ch.id || 'بلا اسم';
+  return ch;
+}
+
+/* --------- تحويل ملفات لازم كريتور (JSON) إلى نفس الشكل --------- */
+
+function fromCreatorJSON(doc) {
+  const anim = doc.animation || {};
+  const ch = {
+    id: doc.id || uid('ch'),
+    name: doc.name || 'بلا اسم',
+    build: doc.build || 'normal',
+    body: Object.assign({}, doc.body || {}),
+    palette: Object.assign({}, DEFAULT_PALETTE, doc.palette || {}),
+    pose: anim.pose || 'stand',
+    action: anim.action || 'idle',
+    parts: {},
+  };
+  const garments = doc.garments || {};
+  for (const g of Object.keys(garments)) {
+    const sides = garments[g] || {};
+    for (const s of Object.keys(sides)) {
+      const side = sides[s];
+      if (!side || !side.strokes || !side.strokes.length) continue;
+      ch.parts[g] = ch.parts[g] || {};
+      ch.parts[g][s] = {
+        strokes: side.strokes.map((st) => ({
+          role: st.role || 'detail',
+          line: st.colour || st.color || '#333333',
+          w: st.width || 0.006,
+          fill: st.fill || null,
+          closed: !!st.closed,
+          corners: (st.corners || []).slice(),
+          pts: (st.points || []).map((p) => [Number(p[0]), Number(p[1])]),
+        })),
+      };
+    }
+  }
+  return ch;
+}
+
+/* --------- أي JSON تاني: cast أو قائمة أو شخصية --------- */
+
+function normaliseAny(doc) {
+  if (!doc) return [];
+  if (Array.isArray(doc)) return doc.map(normaliseAny).flat();
+  if (typeof doc !== 'object') return [];
+  const fmt = String(doc.format || '');
+  if (fmt === 'lazem-creator/cast' && Array.isArray(doc.characters)) {
+    return doc.characters.map(fromCreatorJSON);
+  }
+  if (fmt === 'lazem-creator/character' || (doc.garments && doc.body)) {
+    return [fromCreatorJSON(doc)];
+  }
+  if (Array.isArray(doc.characters)) return doc.characters.map(normaliseAny).flat();
+  if (Array.isArray(doc.people)) return doc.people.map(normaliseAny).flat();
+  if (Array.isArray(doc.cast)) return doc.cast.map(normaliseAny).flat();
+  /* شخصية من مصدر تاني: الاسم والأرقام والألوان، ومن غير رسمات */
+  const name = doc.name || doc.title || doc.id || doc.slug;
+  if (name) {
+    const body = Object.assign({}, DEFAULT_BODY, doc.body || doc.proportions || {});
+    const pal = Object.assign({}, DEFAULT_PALETTE, doc.palette || doc.colours || doc.colors || {});
+    return [{
+      id: String(doc.id || uid('ch')),
+      name: String(name),
+      build: doc.build || 'normal',
+      body, palette: pal,
+      pose: doc.pose || 'stand',
+      action: doc.action || 'idle',
+      parts: {},
+    }];
+  }
+  return [];
+}
+
+/* ---------------------------- التخزين ---------------------------- */
+
+const STORE_VERSION = 2;
+
+function seedLibrary() {
+  return SEED_FILES.map((f) => parseCharacter(f.text));
+}
+
+function loadLibrary() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const doc = JSON.parse(raw);
+      if (doc && doc.v === STORE_VERSION && Array.isArray(doc.list) && doc.list.length) return doc.list;
+    }
+  } catch (e) { /* أول مرة */ }
+  return seedLibrary();
+}
+
+function saveLibrary(list) {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({ v: STORE_VERSION, list: list }));
+  } catch (e) { /* ممتلئ */ }
+}
+/* ============================ الهيكل ثلاثي الأبعاد ============================ */
+/* الريندرر بيبعت rig بعظام في متر و Y لفوق و +Z قدام الجسم، ووضعيات بزوايا
+   [rx, ry, rz] بالدرجات، ترتيبها Rz @ Ry @ Rx حوالين راس العظمة في إطار الأب.
+   هنا بنبني نفس الهيكل، نطبّق الزوايا، وبعدين نرمي النقط على الشاشة (منظر قدام). */
+
+const DEG = Math.PI / 180;
+
+function eulerM(a) {
+  const rx = (a[0] || 0) * DEG, ry = (a[1] || 0) * DEG, rz = (a[2] || 0) * DEG;
+  const cx = Math.cos(rx), sx = Math.sin(rx);
+  const cy = Math.cos(ry), sy = Math.sin(ry);
+  const cz = Math.cos(rz), sz = Math.sin(rz);
+  /* Rz * Ry * Rx */
+  const Rx = [1, 0, 0, 0, cx, -sx, 0, sx, cx];
+  const Ry = [cy, 0, sy, 0, 1, 0, -sy, 0, cy];
+  const Rz = [cz, -sz, 0, sz, cz, 0, 0, 0, 1];
+  return mul3(mul3(Rz, Ry), Rx);
+}
+
+function mul3(a, b) {
+  const o = new Array(9);
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      o[r * 3 + c] = a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c];
+    }
+  }
+  return o;
+}
+
+function apply3(m, v) {
+  return [m[0] * v[0] + m[1] * v[1] + m[2] * v[2],
+          m[3] * v[0] + m[4] * v[1] + m[5] * v[2],
+          m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
+}
+
+function poseList() {
+  return POSE_ORDER.map((id) => {
+    const p = POSES3[id] || {};
+    return { id: id, label: p.ar || id, en: p.en || id, angles: p.angles || {},
+             shift: p.shift || [0, 0, 0], face: p.face || {} };
+  });
+}
+
+/* حركة خفيفة فوق الوضعية الثابتة، عشان التشغيل يبان */
+const MOTION = {
+  stand: { duration: 3.2, bones: { chest: [0.9, 0, 0], head: [-0.8, 0, 0], armL: [0, 0, 1.2], armR: [0, 0, -1.2] } },
+  salam: { duration: 1.9, bones: { handR: [0, 0, 16], head: [1.2, 0, 0] } },
+  wave:  { duration: 1.4, bones: { foreL: [0, 0, 16], handL: [0, 0, 12] } },
+  dance: { duration: 1.3, bones: { pelvis: [0, 0, 6], spine: [0, 0, -4], chest: [0, 0, -3],
+                                   armL: [0, 0, 9], armR: [0, 0, -9], head: [0, 0, 5] } },
+  laugh: { duration: 0.7, bones: { chest: [1.4, 0, 0], head: [1.6, 0, 0] } },
+  think: { duration: 3.0, bones: { head: [1.4, 0, 0], handR: [0, 0, -3] } },
+  error: { duration: 1.1, bones: { head: [0, 0, 4], armL: [0, 0, 4], armR: [0, 0, -4] } },
+  question: { duration: 1.4, bones: { head: [0, 0, 3], armL: [0, 0, 5], armR: [0, 0, -5] } },
+  wait: { duration: 2.4, bones: { head: [0, 0, -3], pelvis: [0, 0, 2] } },
+  clap: { duration: 0.5, bones: { foreL: [0, 0, -16], foreR: [0, 0, 16] } },
+  walk: { duration: 0.9, bones: { thighL: [8, 0, 0], thighR: [-8, 0, 0], armL: [-6, 0, 0], armR: [6, 0, 0] } },
+  run: { duration: 0.6, bones: { thighL: [12, 0, 0], thighR: [-12, 0, 0], armL: [-10, 0, 0], armR: [10, 0, 0] } },
+  phone: { duration: 2.2, bones: { head: [1.5, 0, 0] } },
+  point: { duration: 1.6, bones: { armR: [0, 0, -4], head: [0, 0, 2] } },
+  stop: { duration: 1.6, bones: { foreR: [0, 0, 4], head: [0, 0, -2] } },
+  crouch: { duration: 2.6, bones: { spine: [1.2, 0, 0] } },
+};
+
+function poseDuration(id) {
+  const m = MOTION[id];
+  return m ? m.duration : 2.0;
+}
+
+function poseAngles(pose, t) {
+  const out = {};
+  const base = pose.angles || {};
+  for (const b of Object.keys(base)) out[b] = base[b].slice();
+  const m = MOTION[pose.id];
+  if (m) {
+    const d = m.duration;
+    const w = Math.sin((t / d) * Math.PI * 2);
+    for (const b of Object.keys(m.bones)) {
+      const a = m.bones[b];
+      if (!out[b]) out[b] = [0, 0, 0];
+      out[b] = [out[b][0] + a[0] * w, out[b][1] + a[1] * w, out[b][2] + a[2] * w];
+    }
+  }
+  return out;
+}
+
+/* ---------------------------- بناء الهيكل ---------------------------- */
+
+function lookOf(ch) {
+  const look = ch.look || {};
+  const body = Object.assign({}, DEFAULT_BODY, ch.body || {});
+  const hMul = Number(look.height) || (Number(body.height_cm) || 172) / 172;
+  return {
+    hMul: hMul,
+    wMul: Number(look.width) || 1,
+    headMul: Number(look.head) || 1,
+    belly: Number(look.belly) || 0,
+    hipw: Number(look.hipw) || 0,
+    hair: look.hair || 'short',
+    garment: look.garment || 'tee',
+    beard: String(look.beard) === '1' || look.beard === true,
+  };
+}
+
+function faceOf(ch, pose) {
+  return Object.assign({}, ch.face || {}, (pose && pose.face) || {});
+}
+
+function buildRig(ch, pose, t) {
+  const L = lookOf(ch);
+  const ang = poseAngles(pose, t);
+  const byName = {};
+  for (const b of RIG3D) byName[b.name] = b;
+  const W = {};
+  for (const b of RIG3D) {
+    const p = b.parent ? byName[b.parent] : null;
+    const ph = p ? p.head : [0, 0, 0];
+    const off = [(b.head[0] - ph[0]) * L.wMul, (b.head[1] - ph[1]) * L.hMul, (b.head[2] - ph[2]) * L.wMul];
+    const R = eulerM(ang[b.name] || [0, 0, 0]);
+    const parent = p ? W[p.name] : { R: [1, 0, 0, 0, 1, 0, 0, 0, 1], t: [0, 0, 0] };
+    const rt = apply3(parent.R, off);
+    W[b.name] = {
+      R: mul3(parent.R, R),
+      t: [parent.t[0] + rt[0], parent.t[1] + rt[1], parent.t[2] + rt[2]],
+    };
+  }
+  const sh = pose.shift || [0, 0, 0];
+  const shift = [sh[0] * L.wMul, sh[1] * L.hMul, sh[2] * L.wMul];
+  const J = {};
+  for (const b of RIG3D) {
+    const w = W[b.name];
+    J[b.name] = [w.t[0] + shift[0], w.t[1] + shift[1], w.t[2] + shift[2]];
+  }
+  const headLen = 0.256 * L.hMul * L.headMul;
+  return { J: J, W: W, L: L, headLen: headLen };
+}
+
+const POSES = poseList();
+
+function poseById(id) {
+  return POSES.find((p) => p.id === id) || POSES[0];
+}
+
+/* ============================ رسم المسرح ============================ */
+
+function capLine(ctx, a, b, r, colour) {
+  ctx.strokeStyle = colour;
+  ctx.lineWidth = Math.max(1, r * 2);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(a[0], a[1]);
+  ctx.lineTo(b[0], b[1]);
+  ctx.stroke();
+}
+
+function drawHairBack(ctx, style, c, hw, hh, pal) {
+  ctx.fillStyle = pal.hair;
+  const P = (x, y) => [c[0] + x * hw, c[1] + y * hh];
+  if (style === 'long') {
+    for (const sign of [-1, 1]) {
+      const a = P(sign * 1.06, -0.45), b = P(sign * 1.16, 1.55), d = P(sign * 0.72, 1.55), e = P(sign * 0.70, -0.45);
+      ctx.beginPath();
+      ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(d[0], d[1]); ctx.lineTo(e[0], e[1]);
+      ctx.closePath();
+      ctx.fill();
+    }
+    return;
+  }
+  if (style === 'afro') {
+    const q = P(0, -0.55);
+    ctx.beginPath();
+    ctx.ellipse(q[0], q[1], hw * 1.42, hh * 0.98, 0, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+  if (style === 'bun') {
+    const q = P(0, -1.18);
+    ctx.beginPath();
+    ctx.arc(q[0], q[1], hw * 0.44, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+  if (style === 'ponytail') {
+    const q = P(0.95, 0.30);
+    ctx.beginPath();
+    ctx.ellipse(q[0], q[1], hw * 0.32, hh * 0.8, 0.18, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+}
+
+function drawHair(ctx, style, c, hw, hh, pal) {
+  const hair = pal.hair;
+  ctx.fillStyle = hair;
+  ctx.strokeStyle = hair;
+  const P = (x, y) => [c[0] + x * hw, c[1] + y * hh];
+  const cap = (bottomMid, bottomSide, lift) => {
+    const a = P(-0.98, bottomSide), b = P(0.98, bottomSide), top = P(0, -1.02 - (lift || 0));
+    const m = P(0, bottomMid);
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1]);
+    ctx.bezierCurveTo(P(-0.95, -0.75)[0], P(-0.95, -0.75)[1], P(-0.55, -1.0)[0], P(-0.55, -1.0)[1], top[0], top[1]);
+    ctx.bezierCurveTo(P(0.55, -1.0)[0], P(0.55, -1.0)[1], P(0.95, -0.75)[0], P(0.95, -0.75)[1], b[0], b[1]);
+    ctx.lineTo(m[0], m[1]);
+    ctx.closePath();
+    ctx.fill();
+  };
+  switch (style) {
+    case 'bald': return;
+    case 'buzz': cap(-0.34, -0.44, -0.02); return;
+    case 'short': cap(-0.34, -0.34, 0); return;
+    case 'wavy':
+      cap(-0.30, -0.36, 0);
+      ctx.beginPath();
+      for (let i = 0; i <= 6; i++) {
+        const x = -0.9 + i * 0.3;
+        const y = -0.32 + (i % 2 ? -0.06 : 0.02);
+        const q = P(x, y);
+        if (i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+      }
+      ctx.lineTo(P(0.9, -0.60)[0], P(0.9, -0.60)[1]);
+      ctx.lineTo(P(-0.9, -0.60)[0], P(-0.9, -0.60)[1]);
+      ctx.closePath();
+      ctx.fill();
+      return;
+    case 'curly': {
+      cap(-0.38, -0.40, 0);
+      for (let i = -3; i <= 3; i++) {
+        const q = P(i * 0.28, -0.98 + Math.abs(i) * 0.05);
+        ctx.beginPath();
+        ctx.arc(q[0], q[1], hw * 0.26, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return;
+    }
+    case 'beanie': {
+      cap(-0.14, -0.20, 0.04);
+      const a = P(-1.0, -0.18), b = P(1.0, -0.18);
+      ctx.lineWidth = Math.max(2, hh * 0.16);
+      ctx.strokeStyle = shade(hair, 0.22);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      return;
+    }
+    default: cap(-0.34, -0.34, 0);
+  }
+}
+
+function drawFace(ctx, ch, pose, rig, c, hw, hh, s) {
+  const L = rig.L;
+  const pal = ch.palette;
+  const f = faceOf(ch, pose);
+  const k = L.hMul * L.headMul;
+  /* الوش كله متحسوب من نص الراس، مش من رقم ثابت في المتر */
+  const eyeY = c[1] + hh * 0.08;
+  const browY = eyeY - hh * 0.36;
+  const noseTop = eyeY + hh * 0.04;
+  const noseBottom = eyeY + hh * 0.36;
+  const mouthY = eyeY + hh * 0.58;
+  const eyeW = Math.max(1.6, (Number(f.eye_w) || 0.015) * k * s);
+  const eyeH = Math.max(1.2, (Number(f.eye_h) || 0.011) * k * s);
+  const gap = Math.max(eyeW * 1.5, (Number(f.eye_gap) || 0.036) * k * s);
+  const lash = Number(f.lash);
+  const browW = Math.max(2, (Number(f.brow_w) || 0.017) * k * s);
+  const browH = Math.max(1, (Number(f.brow_h) || 0.004) * k * s);
+  const browTilt = (Number(f.brow_tilt) || 0) * Math.PI / 180;
+  const mouthW = Math.max(2, (Number(f.mouth_w) || 0.019) * k * s);
+  const mouthH = Math.max(1, (Number(f.mouth_h) || 0.005) * k * s);
+  const noseW = Number(f.nose_w) || 1;
+  const noseLen = Number(f.nose_len) || 1;
+
+  /* عيون */
+  for (const sign of [-1, 1]) {
+    const ex = c[0] + sign * gap;
+    const ey = eyeY;
+    ctx.beginPath();
+    ctx.ellipse(ex, ey, eyeW, eyeH, 0, 0, Math.PI * 2);
+    ctx.fillStyle = pal.eye_white;
+    ctx.fill();
+    ctx.strokeStyle = shade(pal.skin, -0.42);
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    const pr = Math.min(eyeW, eyeH) * 0.58;
+    ctx.beginPath();
+    ctx.arc(ex + sign * eyeW * 0.05, ey, Math.max(0.9, pr), 0, Math.PI * 2);
+    ctx.fillStyle = pal.pupil;
+    ctx.fill();
+    if (isFinite(lash) && lash > 0.05) {
+      ctx.strokeStyle = shade(pal.hair, -0.15);
+      ctx.lineWidth = Math.max(0.9, 0.6 + lash * 2.0);
+      ctx.beginPath();
+      ctx.moveTo(ex - eyeW, ey - eyeH * 0.1);
+      ctx.quadraticCurveTo(ex, ey - eyeH * 1.5, ex + eyeW, ey - eyeH * 0.1);
+      ctx.stroke();
+    }
+  }
+  /* حواجب */
+  ctx.strokeStyle = shade(pal.hair, -0.05);
+  ctx.lineWidth = Math.max(1.2, browH * 2);
+  ctx.lineCap = 'round';
+  for (const sign of [-1, 1]) {
+    const bx = c[0] + sign * gap;
+    const by = browY;
+    ctx.beginPath();
+    ctx.moveTo(bx - browW, by + Math.sin(browTilt) * browW * sign * 0.7);
+    ctx.quadraticCurveTo(bx, by - browH * 0.9, bx + browW, by - Math.sin(browTilt) * browW * sign * 0.7);
+    ctx.stroke();
+  }
+  /* مناخير: ظل خفيف مش خط غامق */
+  ctx.strokeStyle = shade(pal.skin, -0.16);
+  ctx.lineWidth = Math.max(1, 0.9 * noseW);
+  ctx.beginPath();
+  ctx.moveTo(c[0] + hw * 0.03, noseTop);
+  ctx.quadraticCurveTo(c[0] + hw * 0.07 * noseW, (noseTop + noseBottom) / 2, c[0] + hw * 0.01, noseTop + (noseBottom - noseTop) * Math.min(1.2, noseLen));
+  ctx.stroke();
+  ctx.fillStyle = shade(pal.skin, -0.22);
+  ctx.beginPath();
+  ctx.ellipse(c[0] - hw * 0.10, noseBottom - hh * 0.02, Math.max(0.8, hw * 0.07 * noseW), Math.max(0.6, hh * 0.035), 0, 0, Math.PI * 2);
+  ctx.fill();
+  /* بق */
+  if (mouthH > 1.8) {
+    ctx.beginPath();
+    ctx.ellipse(c[0], mouthY, mouthW, mouthH, 0, 0, Math.PI * 2);
+    ctx.fillStyle = pal.mouth;
+    ctx.fill();
+    ctx.strokeStyle = shade(pal.mouth, -0.5);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  } else {
+    ctx.strokeStyle = shade(pal.mouth, -0.3);
+    ctx.lineWidth = Math.max(1.2, mouthH * 1.9);
+    ctx.beginPath();
+    ctx.moveTo(c[0] - mouthW, mouthY);
+    ctx.quadraticCurveTo(c[0], mouthY + mouthH * 1.7, c[0] + mouthW, mouthY);
+    ctx.stroke();
+  }
+  /* دقن */
+  if (L.beard) {
+    ctx.fillStyle = pal.hair;
+    ctx.globalAlpha = 0.92;
+    ctx.beginPath();
+    const by = mouthY + hh * 0.10;
+    ctx.moveTo(c[0] - hw * 0.66, by - hh * 0.10);
+    ctx.quadraticCurveTo(c[0] - hw * 0.5, by + hh * 0.55, c[0], by + hh * 0.60);
+    ctx.quadraticCurveTo(c[0] + hw * 0.5, by + hh * 0.55, c[0] + hw * 0.66, by - hh * 0.10);
+    ctx.quadraticCurveTo(c[0] + hw * 0.4, by + hh * 0.02, c[0], by + hh * 0.01);
+    ctx.quadraticCurveTo(c[0] - hw * 0.4, by + hh * 0.02, c[0] - hw * 0.66, by - hh * 0.10);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawHead3(ctx, ch, pose, rig, P, s) {
+  const L = rig.L;
+  const J = rig.J;
+  const pal = ch.palette;
+  const c = P([J.head[0], J.head[1] + rig.headLen * 0.5, J.head[2]]);
+  const hh = rig.headLen * s * 0.53;
+  const hw = hh * 0.66;
+  const f = faceOf(ch, pose);
+  const jaw = Number(f.jaw) || 1;
+  const w2 = hw * (0.86 + 0.14 * jaw);
+
+  /* الشعر اللي ورا الراس */
+  drawHairBack(ctx, L.hair, c, hw, hh, pal);
+
+  /* الراس */
+  ctx.beginPath();
+  ctx.moveTo(c[0] - w2 * 0.26, c[1] + hh * 0.97);
+  ctx.bezierCurveTo(c[0] - w2 * 0.78, c[1] + hh * 0.92, c[0] - w2, c[1] + hh * 0.30, c[0] - w2, c[1] - hh * 0.12);
+  ctx.bezierCurveTo(c[0] - w2 * 0.99, c[1] - hh * 0.62, c[0] - w2 * 0.74, c[1] - hh * 0.99, c[0], c[1] - hh * 0.99);
+  ctx.bezierCurveTo(c[0] + w2 * 0.74, c[1] - hh * 0.99, c[0] + w2 * 0.99, c[1] - hh * 0.62, c[0] + w2, c[1] - hh * 0.12);
+  ctx.bezierCurveTo(c[0] + w2, c[1] + hh * 0.30, c[0] + w2 * 0.78, c[1] + hh * 0.92, c[0] + w2 * 0.26, c[1] + hh * 0.97);
+  ctx.closePath();
+  ctx.fillStyle = pal.skin;
+  ctx.fill();
+  ctx.strokeStyle = shade(pal.skin, -0.42);
+  ctx.lineWidth = Math.max(1, hh * 0.05);
+  ctx.stroke();
+
+  /* ودان */
+  for (const sign of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(c[0] + sign * w2 * 0.98, c[1] + hh * 0.02, hw * 0.16, hh * 0.17, 0, 0, Math.PI * 2);
+    ctx.fillStyle = pal.skin;
+    ctx.fill();
+    ctx.strokeStyle = shade(pal.skin, -0.4);
+    ctx.lineWidth = Math.max(0.8, hh * 0.035);
+    ctx.stroke();
+  }
+
+  drawHair(ctx, L.hair, c, hw, hh, pal);
+  drawFace(ctx, ch, pose, rig, c, hw, hh, s);
+}
+
+/* ---------------------------- الشخصية كلها ---------------------------- */
+
+function drawStage(ctx, w, h, ch, t) {
+  const pose = poseById(ch.pose);
+  const rig = buildRig(ch, pose, t);
+  const L = rig.L;
+  const J = rig.J;
+  const pal = ch.palette;
+
+  const figH = 1.72;
+  const s = Math.min(w / (0.78 * Math.max(1, L.wMul)), (h * 0.88) / figH);
+  const ox = w / 2;
+  const oy = h * 0.95;
+  const P = (v) => [ox + v[0] * s, oy - v[1] * s];
+
+  const shoulderHalf = 0.155 * L.wMul;
+  const waistHalf = Math.min(0.125 * L.wMul * (1 + 0.35 * L.belly), shoulderHalf * 0.93);
+  const hipHalf = 0.135 * L.wMul + 0.08 * L.hipw;
+  const armR = 0.046 * L.wMul;
+  const legR = 0.064 * L.wMul + 0.012 * L.belly;
+  const neckR = 0.042 * L.wMul;
+
+  /* ظل */
+  ctx.beginPath();
+  ctx.ellipse(ox, oy - 0.005 * s, hipHalf * 1.5 * s, 0.02 * s, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.32)';
+  ctx.fill();
+
+  const ringAt = (name, half) => {
+    const W = rig.W[name];
+    const ax = apply3(W.R, [1, 0, 0]);
+    const len = Math.hypot(ax[0], ax[1]) || 1;
+    const ux = ax[0] / len, uy = -ax[1] / len;
+    const c = P(W.t);
+    const dx = ux * half * s, dy = uy * half * s;
+    return [[c[0] - dx, c[1] - dy], [c[0] + dx, c[1] + dy]];
+  };
+
+  const items = [];
+  const add = (z, fn) => items.push({ z: z, fn: fn });
+
+  /* رجل */
+  for (const side of ['L', 'R']) {
+    const hip = J['thigh' + side], knee = J['shin' + side], ankle = J['foot' + side];
+    const z = Math.min(hip[2], knee[2], ankle[2]) - 0.02;
+    add(z, () => {
+      capLine(ctx, P(hip), P(knee), legR * s, pal.pants);
+      capLine(ctx, P(knee), P(ankle), legR * 0.74 * s, pal.pants);
+      const a = P(ankle);
+      ctx.beginPath();
+      ctx.ellipse(a[0], oy - 0.045 * s, legR * 1.05 * s, legR * 0.58 * s, 0, 0, Math.PI * 2);
+      ctx.fillStyle = pal.shoe;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(a[0], oy - 0.012 * s, legR * 1.05 * s, legR * 0.17 * s, 0, 0, Math.PI * 2);
+      ctx.fillStyle = pal.shoe_ink || shade(pal.shoe, -0.35);
+      ctx.fill();
+    });
+  }
+
+  /* الحوض والتيشيرت */
+  const zBody = (J.pelvis[2] + J.chest[2]) / 2;
+  add(zBody, () => {
+    const pR = ringAt('pelvis', hipHalf);
+    pR[0] = [pR[0][0], pR[0][1] + 0.022 * s];
+    pR[1] = [pR[1][0], pR[1][1] + 0.022 * s];
+    const wR = ringAt('spine', waistHalf);
+    const cR = ringAt('chest', shoulderHalf * 0.94);
+    const nR = ringAt('neck', neckR * 0.85);
+    const shL = P(J.armR), shR = P(J.armL);   /* armL عند +x = يمين الشاشة */
+    ctx.beginPath();
+    ctx.moveTo(pR[0][0], pR[0][1]);
+    ctx.lineTo(wR[0][0], wR[0][1]);
+    ctx.lineTo(cR[0][0], cR[0][1]);
+    ctx.lineTo(shL[0], shL[1]);
+    ctx.lineTo(shR[0], shR[1]);
+    ctx.lineTo(cR[1][0], cR[1][1]);
+    ctx.lineTo(wR[1][0], wR[1][1]);
+    ctx.lineTo(pR[1][0], pR[1][1]);
+    ctx.closePath();
+    ctx.fillStyle = pal.shirt;
+    ctx.fill();
+    /* ياقة */
+    const nb = P([J.neck[0], J.neck[1] - 0.006, J.neck[2]]);
+    ctx.beginPath();
+    ctx.moveTo(nb[0] - neckR * 0.9 * s, nb[1]);
+    ctx.quadraticCurveTo(nb[0], nb[1] + 0.016 * s, nb[0] + neckR * 0.9 * s, nb[1]);
+    ctx.strokeStyle = shade(pal.shirt, -0.45);
+    ctx.lineWidth = Math.max(1.2, 0.008 * s);
+    ctx.stroke();
+  });
+
+  /* الرقبة */
+  add(zBody + 0.001, () => {
+    capLine(ctx, P(J.neck), P(J.head), neckR * s, shade(pal.skin, -0.08));
+  });
+
+  /* الدراعات */
+  for (const side of ['L', 'R']) {
+    const sh = J['arm' + side], el = J['fore' + side], wr = J['hand' + side];
+    const z = (sh[2] + el[2] + wr[2]) / 3;
+    const g = L.garment;
+    add(z, () => {
+      capLine(ctx, P(sh), P(el), armR * s, pal.skin);
+      capLine(ctx, P(el), P(wr), armR * 0.88 * s, pal.skin);
+      /* الكم */
+      let sleeveEnd = 0;
+      if (g === 'tee') sleeveEnd = 0.45;
+      else if (g === 'shirt') sleeveEnd = 0.92;
+      else if (g === 'hoodie') sleeveEnd = 1.0;
+      else sleeveEnd = 0.12;
+      if (sleeveEnd > 0) {
+        const a = P(sh), b = P([sh[0] + (el[0] - sh[0]) * sleeveEnd, sh[1] + (el[1] - sh[1]) * sleeveEnd, sh[2] + (el[2] - sh[2]) * sleeveEnd]);
+        /* الكم: كتف مدور وحرف مستقيم عند آخره */
+        const dx = b[0] - a[0], dy = b[1] - a[1];
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        const r0 = armR * 1.14 * s, r1 = armR * 1.10 * s;
+        ctx.beginPath();
+        ctx.moveTo(b[0] + nx * r1, b[1] + ny * r1);
+        ctx.arc(a[0], a[1], r0, Math.atan2(ny, nx), Math.atan2(-ny, -nx), false);
+        ctx.lineTo(b[0] - nx * r1, b[1] - ny * r1);
+        ctx.closePath();
+        ctx.fillStyle = pal.shirt;
+        ctx.fill();
+        ctx.strokeStyle = shade(pal.shirt, -0.28);
+        ctx.lineWidth = Math.max(0.8, 0.004 * s);
+        ctx.beginPath();
+        ctx.moveTo(b[0] + nx * r1, b[1] + ny * r1);
+        ctx.lineTo(b[0] - nx * r1, b[1] - ny * r1);
+        ctx.stroke();
+      }
+      /* اليد */
+      const wp = P(wr);
+      ctx.beginPath();
+      ctx.arc(wp[0], wp[1], armR * 0.95 * s, 0, Math.PI * 2);
+      ctx.fillStyle = pal.skin;
+      ctx.fill();
+    });
+  }
+
+  /* الراس */
+  add(J.head[2] + 0.02, () => drawHead3(ctx, ch, pose, rig, P, s));
+
+  items.sort((a, b) => a.z - b.z);
+  for (const it of items) it.fn();
+}
+
+/* ============================ الواجهة ============================ */
+
+const state = {
+  lib: [],
+  currentId: null,
+  view: 'library',
+  playing: true,
+  t: 0,
+  last: 0,
+};
+
+const el = (id) => document.getElementById(id);
+const canvas = el('stage');
+const ctx = canvas.getContext('2d');
+
+function current() {
+  return state.lib.find((c) => c.id === state.currentId) || state.lib[0] || null;
+}
+
+function toast(msg) {
+  const box = el('toast');
+  box.textContent = msg;
+  box.classList.add('on');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => box.classList.remove('on'), 1900);
+}
+
+function slug(name) {
+  return String(name || 'character').trim().replace(/\s+/g, '-').replace(/[^\w\u0600-\u06FF-]/g, '');
+}
+
+/* ---------------------------- المكتبة ---------------------------- */
+
+function avatarSVG(ch) {
+  const pal = Object.assign({}, DEFAULT_PALETTE, ch.palette || {});
+  return '<svg width="38" height="38" viewBox="0 0 38 38">' +
+    '<rect width="38" height="38" rx="11" fill="' + shade(pal.shirt, -0.55) + '"/>' +
+    '<circle cx="19" cy="15" r="7.4" fill="' + pal.skin + '"/>' +
+    '<path d="M12 14.5c0-5 3-7.4 7-7.4s7 2.4 7 7.4c-1.8-2.6-3.6-3.4-7-3.4s-5.2.8-7 3.4z" fill="' + pal.hair + '"/>' +
+    '<path d="M9 34c0-5.4 4.5-9 10-9s10 3.6 10 9z" fill="' + pal.shirt + '"/>' +
+    '</svg>';
+}
+
+function renderLibrary() {
+  const q = (el('search').value || '').trim();
+  const list = el('list');
+  const items = state.lib.filter((c) => !q || c.name.includes(q));
+  if (!items.length) {
+    list.innerHTML = '<div class="empty">مفيش شخصيات هنا.<br>استورد ملف .character أو cast JSON وابدأ.</div>';
+    return;
+  }
+  list.innerHTML = items.map((c) => {
+    const b = Object.assign({}, DEFAULT_BODY, c.body || {});
+    const sub = (BUILD_LABELS[c.build] || c.build || '') + ' · ' + Math.round(b.height_cm) + ' سم' +
+      ' · ' + (poseById(c.pose).label || 'وقوف');
+    return '<div class="item' + (c.id === state.currentId ? ' on' : '') + '" data-id="' + c.id + '">' +
+      '<span class="av">' + avatarSVG(c) + '</span>' +
+      '<span class="nm"><b>' + escapeHtml(c.name) + '</b><small>' + escapeHtml(sub) + '</small></span>' +
+      '<span class="go">افتح ›</span></div>';
+  }).join('');
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+/* ---------------------------- المسرح ---------------------------- */
+
+function renderPoses() {
+  const ch = current();
+  const wrap = el('poses');
+  wrap.innerHTML = POSES.map((p) =>
+    '<button class="chip' + (ch && ch.pose === p.id ? ' on' : '') + '" data-pose="' + p.id + '">' + p.label + '</button>'
+  ).join('');
+}
+
+function setView(view) {
+  state.view = view;
+  el('view-library').classList.toggle('on', view === 'library');
+  el('view-stage').classList.toggle('on', view === 'stage');
+  document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
+  if (view === 'stage') { resize(); renderPoses(); }
+  if (view === 'library') renderLibrary();
+}
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = canvas.clientWidth || canvas.parentElement.clientWidth;
+  const h = canvas.clientHeight || canvas.parentElement.clientHeight;
+  canvas.width = Math.max(1, Math.round(w * dpr));
+  canvas.height = Math.max(1, Math.round(h * dpr));
+  canvas._dpr = dpr;
+  canvas._w = w;
+  canvas._h = h;
+}
+
+function draw() {
+  const ch = current();
+  const w = canvas._w || 300, h = canvas._h || 300;
+  const dpr = canvas._dpr || 1;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  /* خلفية */
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#1b1f26');
+  g.addColorStop(1, '#12141a');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+  if (!ch) return;
+  drawStage(ctx, w, h, ch, state.t);
+  /* الاسم على المسرح */
+  el('who-name').textContent = ch.name;
+}
+
+function tick(now) {
+  const ch = current();
+  if (state.view === 'stage' && ch) {
+    if (state.playing) {
+      const dt = state.last ? Math.min(0.1, (now - state.last) / 1000) : 0;
+      state.t += dt;
+      const dur = poseDuration(ch.pose);
+      state.t = state.t % dur;
+      const p = Math.min(1000, Math.round((state.t / dur) * 1000));
+      el('scrub').value = String(p);
+    }
+    el('time').textContent = state.t.toFixed(2) + 's / ' + poseDuration(ch.pose).toFixed(1) + 's';
+    draw();
+  }
+  state.last = now;
+  requestAnimationFrame(tick);
+}
+
+function pickCharacter(id, goStage) {
+  state.currentId = id;
+  state.t = 0;
+  state.last = 0;
+  try { localStorage.setItem(LAST_KEY, id); } catch (e) {}
+  renderLibrary();
+  renderPoses();
+  if (goStage) setView('stage');
+  else draw();
+}
+
+function setPose(id) {
+  const ch = current();
+  if (!ch) return;
+  ch.pose = id;
+  state.t = 0;
+  state.last = 0;
+  renderPoses();
+  renderLibrary();
+  saveLibrary(state.lib);
+}
+
+function stepPose(dir) {
+  const ch = current();
+  if (!ch) return;
+  const i = POSES.findIndex((p) => p.id === ch.pose);
+  const n = (i + dir + POSES.length) % POSES.length;
+  setPose(POSES[n].id);
+  toast(POSES[n].label);
+}
+
+/* ---------------------------- استيراد / تصدير ---------------------------- */
+
+function addCharacters(list) {
+  let added = 0;
+  for (const ch of list) {
+    if (!ch || !ch.name) continue;
+    ch.palette = Object.assign({}, DEFAULT_PALETTE, ch.palette || {});
+    ch.body = Object.assign({}, DEFAULT_BODY, ch.body || {});
+    const at = state.lib.findIndex((c) => c.id === ch.id || c.name === ch.name);
+    if (at >= 0) state.lib[at] = ch; else state.lib.push(ch);
+    added++;
+  }
+  saveLibrary(state.lib);
+  renderLibrary();
+  return added;
+}
+
+function importFiles(files) {
+  let pending = files.length;
+  if (!pending) return;
+  const done = () => { if (--pending === 0) { renderLibrary(); toast('اتضاف ' + files.length + ' ملف'); } };
+  for (const f of files) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || '');
+      try {
+        if (/^\s*[\[{]/.test(text)) {
+          const doc = JSON.parse(text);
+          addCharacters(normaliseAny(doc));
+        } else {
+          addCharacters([parseCharacter(text)]);
+        }
+      } catch (err) {
+        toast('مش عارف أقرا ' + f.name);
+      }
+      done();
+    };
+    reader.onerror = done;
+    reader.readAsText(f);
+  }
+}
+
+function exportCharacter() {
+  const ch = current();
+  if (!ch) return;
+  const text = writeCharacter(ch);
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = slug(ch.name) + '.character';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast('نزل ' + a.download);
+}
+
+/* ---------------------------- التشغيل ---------------------------- */
+
+function boot() {
+  state.lib = loadLibrary();
+  let lastId = null;
+  try { lastId = localStorage.getItem(LAST_KEY); } catch (e) {}
+  const first = state.lib.find((c) => c.id === lastId) || state.lib[0] || null;
+  state.currentId = first ? first.id : null;
+  renderLibrary();
+  renderPoses();
+  resize();
+  draw();
+
+  el('list').addEventListener('click', (e) => {
+    const item = e.target.closest('.item');
+    if (!item) return;
+    pickCharacter(item.dataset.id, true);
+  });
+  el('search').addEventListener('input', renderLibrary);
+  el('btn-open').addEventListener('click', () => {
+    if (!state.currentId) { toast('اختار شخصية الأول'); return; }
+    setView('stage');
+  });
+  el('btn-delete').addEventListener('click', () => {
+    const ch = current();
+    if (!ch) return;
+    state.lib = state.lib.filter((c) => c.id !== ch.id);
+    saveLibrary(state.lib);
+    state.currentId = state.lib[0] ? state.lib[0].id : null;
+    renderLibrary();
+    renderPoses();
+    draw();
+    toast('اتمسحت ' + ch.name);
+  });
+  el('btn-import').addEventListener('click', () => el('file').click());
+  el('file').addEventListener('change', (e) => {
+    importFiles(Array.from(e.target.files || []));
+    e.target.value = '';
+  });
+  el('btn-export').addEventListener('click', exportCharacter);
+
+  el('poses').addEventListener('click', (e) => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    setPose(chip.dataset.pose);
+    state.playing = true;
+    el('btn-play').textContent = '❚❚';
+  });
+
+  el('btn-play').addEventListener('click', () => {
+    state.playing = !state.playing;
+    el('btn-play').textContent = state.playing ? '❚❚' : '▶';
+  });
+  el('btn-prev').addEventListener('click', () => stepPose(-1));
+  el('btn-next').addEventListener('click', () => stepPose(1));
+  el('scrub').addEventListener('input', (e) => {
+    const ch = current();
+    if (!ch) return;
+    const dur = poseDuration(ch.pose);
+    state.t = (Number(e.target.value) / 1000) * dur;
+    state.playing = false;
+    el('btn-play').textContent = '▶';
+    draw();
+  });
+
+  document.querySelectorAll('nav.tabs button').forEach((b) => {
+    b.addEventListener('click', () => setView(b.dataset.view));
+  });
+
+  window.addEventListener('resize', () => { resize(); draw(); });
+  window.addEventListener('keydown', (e) => {
+    if (state.view !== 'stage') return;
+    if (e.code === 'Space') { e.preventDefault(); el('btn-play').click(); }
+    if (e.code === 'ArrowRight') stepPose(-1);
+    if (e.code === 'ArrowLeft') stepPose(1);
+  });
+
+  setView('library');
+  requestAnimationFrame(tick);
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+
+/* للاختبار من برّه */
+window.__animator = { state, POSES, parseCharacter, writeCharacter, normaliseAny,
+                      setView, setPose, pickCharacter, draw, poseAngles, poseById,
+                      poseDuration, lookOf, buildRig, faceOf };
+
+/*APP-END*/
+</script>
+</body>
+</html>
